@@ -1,0 +1,27 @@
+{
+  "name": "leetsign",
+  "version": "1.0.0",
+  "description": "Browser extension to automatically push LeetCode solutions to GitHub",
+  "main": "manifest.json",
+  "scripts": {
+    "dev": "web-ext run -s . --target chromium",
+    "build": "web-ext build -s . -a dist",
+    "lint": "web-ext lint -s ."
+  },
+  "keywords": [
+    "leetcode",
+    "github",
+    "automation",
+    "extension",
+    "sync"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "devDependencies": {
+    "web-ext": "^7.4.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yourusername/leetSign.git"
+  }
+}

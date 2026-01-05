@@ -1,0 +1,141 @@
+// Save configuration
+document.getElementById('saveBtn').addEventListener('click', saveConfiguration);
+document.getElementById('testBtn').addEventListener('click', testConnection);
+document.getElementById('clearBtn').addEventListener('click', clearConfiguration);
+
+// Load saved configuration on popup open
+document.addEventListener('DOMContentLoaded', loadConfiguration);
+
+async function saveConfiguration() {
+  const token = document.getElementById('githubToken').value;
+  const repo = document.getElementById('githubRepo').value;
+  const autoCommit = document.getElementById('autoCommit').checked;
+  const includeNotes = document.getElementById('includeNotes').checked;
+  const folderStructure = document.getElementById('folderStructure').value;
+
+  if (!token || !repo) {
+    showMessage('Please fill in all required fields', 'error');
+    return;
+  }
+
+  // Verify token format
+  if (!token.startsWith('ghp_') && !token.startsWith('github_pat_')) {
+    showMessage('Invalid GitHub token format', 'error');
+    return;
+  }
+
+  try {
+    // Get username from token
+    const username = await getGitHubUsername(token);
+    if (!username) {
+      showMessage('Invalid GitHub token or cannot access GitHub API', 'error');
+      return;
+    }
+
+    const config = {
+      githubToken: token,
+      githubRepo: repo,
+      githubUsername: username,
+      autoCommit,
+      includeNotes,
+      folderStructure,
+      lastSaved: new Date().toISOString()
+    };
+
+    chrome.storage.local.set({ leetSignConfig: config }, () => {
+      document.getElementById('githubUsername').value = username;
+      showMessage('Configuration saved successfully!', 'success');
+    });
+  } catch (error) {
+    showMessage('Error saving configuration: ' + error.message, 'error');
+  }
+}
+
+async function testConnection() {
+  const token = document.getElementById('githubToken').value;
+  const repo = document.getElementById('githubRepo').value;
+
+  if (!token || !repo) {
+    showMessage('Please fill in GitHub token and repository name', 'error');
+    return;
+  }
+
+  try {
+    const response = await fetch('https://api.github.com/user', {
+      headers: {
+        'Authorization': `token ${token}`,
+        'Accept': 'application/vnd.github.v3+json'
+      }
+    });
+
+    if (response.ok) {
+      const userData = await response.json();
+      showMessage(`✓ Connected as ${userData.login}`, 'success');
+    } else if (response.status === 401) {
+      showMessage('Invalid or expired GitHub token', 'error');
+    } else {
+      showMessage('Failed to connect to GitHub API', 'error');
+    }
+  } catch (error) {
+    showMessage('Error: ' + error.message, 'error');
+  }
+}
+
+async function getGitHubUsername(token) {
+  try {
+    const response = await fetch('https://api.github.com/user', {
+      headers: {
+        'Authorization': `token ${token}`,
+        'Accept': 'application/vnd.github.v3+json'
+      }
+    });
+
+    if (response.ok) {
+      const userData = await response.json();
+      return userData.login;
+    }
+    return null;
+  } catch (error) {
+    console.error('Error getting GitHub username:', error);
+    return null;
+  }
+}
+
+function loadConfiguration() {
+  chrome.storage.local.get(['leetSignConfig'], (result) => {
+    if (result.leetSignConfig) {
+      const config = result.leetSignConfig;
+      document.getElementById('githubToken').value = config.githubToken || '';
+      document.getElementById('githubRepo').value = config.githubRepo || '';
+      document.getElementById('githubUsername').value = config.githubUsername || '';
+      document.getElementById('autoCommit').checked = config.autoCommit !== false;
+      document.getElementById('includeNotes').checked = config.includeNotes !== false;
+      document.getElementById('folderStructure').value = config.folderStructure || 'difficulty';
+    }
+  });
+}
+
+function clearConfiguration() {
+  if (confirm('Are you sure you want to clear all configuration? This cannot be undone.')) {
+    chrome.storage.local.remove(['leetSignConfig'], () => {
+      document.getElementById('githubToken').value = '';
+      document.getElementById('githubRepo').value = '';
+      document.getElementById('githubUsername').value = '';
+      document.getElementById('autoCommit').checked = true;
+      document.getElementById('includeNotes').checked = true;
+      document.getElementById('folderStructure').value = 'difficulty';
+      showMessage('Configuration cleared', 'success');
+    });
+  }
+}
+
+function showMessage(message, type) {
+  const messageEl = document.getElementById('statusMessage');
+  messageEl.textContent = message;
+  messageEl.className = `status-message ${type}`;
+  messageEl.classList.remove('hidden');
+
+  setTimeout(() => {
+    messageEl.classList.add('hidden');
+  }, 4000);
+}
