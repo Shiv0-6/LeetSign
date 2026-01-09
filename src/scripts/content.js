@@ -39,15 +39,30 @@ function getProblemData() {
       }
     }
 
-    // Get problem description
-    const descriptionElement = document.querySelector('[class*="description"]') ||
-                               document.querySelector('[data-testid="description"]');
-    const description = descriptionElement ? descriptionElement.innerText : '';
+    // Get problem description - try multiple selectors
+    let description = '';
+    const descSelectors = [
+      '[data-track-load="description_content"]',
+      '.elfjS[data-track-load="description_content"]',
+      '[class*="elfjS"]',
+      '[class*="_1l1MA"]',
+      '.question-content',
+      '[class*="question-content"]',
+      '[data-cy="question-content"]'
+    ];
+    
+    for (const selector of descSelectors) {
+      const elem = document.querySelector(selector);
+      if (elem && elem.innerText && elem.innerText.length > 50) {
+        description = elem.innerText.trim();
+        break;
+      }
+    }
 
     // Get code editor content
     const code = getEditorContent();
 
-    return {
+    const data = {
       title,
       slug,
       difficulty,
@@ -56,6 +71,17 @@ function getProblemData() {
       url: window.location.href,
       timestamp: new Date().toISOString()
     };
+
+    // Log what we extracted for debugging
+    console.log('[leetSign] Extracted problem data:', {
+      title: title ? 'Found' : 'Missing',
+      slug: slug ? 'Found' : 'Missing',
+      difficulty,
+      descriptionLength: description ? description.length : 0,
+      codeLength: code ? code.length : 0
+    });
+
+    return data;
   } catch (error) {
     console.error('[leetSign] Error extracting problem data:', error);
     return null;
@@ -65,42 +91,53 @@ function getProblemData() {
 // Get the code from the editor
 function getEditorContent() {
   try {
-    // Try multiple selectors for the code editor
-    const selectors = [
-      '[data-testid="code-editor"]',
-      '[class*="monaco-editor"]',
-      '[class*="editor"]',
-      'textarea',
-      '[contenteditable="true"]'
-    ];
-
-    for (const selector of selectors) {
-      const element = document.querySelector(selector);
-      if (element) {
-        if (element.tagName === 'TEXTAREA') {
-          return element.value;
-        }
-        if (element.textContent && element.textContent.length > 50) {
-          return element.textContent;
+    // Method 1: Try to access Monaco editor via global object
+    if (window.monaco && window.monaco.editor) {
+      const editors = window.monaco.editor.getEditors();
+      if (editors && editors.length > 0) {
+        const code = editors[0].getValue();
+        if (code && code.length > 10) {
+          return code;
         }
       }
     }
 
-    // Try to get from Monaco Editor (most common on LeetCode)
-    const monacoElement = document.querySelector('.monaco-editor');
-    if (monacoElement && monacoElement.monaco) {
-      const editor = monacoElement.monaco;
-      if (editor.getValue) return editor.getValue();
-    }
-
-    // Fallback: look for visible code text
-    const codeBlocks = document.querySelectorAll('code, [class*="code"]');
-    for (const block of codeBlocks) {
-      if (block.offsetHeight > 0 && block.offsetWidth > 0) {
-        return block.textContent.trim();
+    // Method 2: Try to find Monaco editor in DOM
+    const monacoEditors = document.querySelectorAll('.monaco-editor');
+    for (const editorElement of monacoEditors) {
+      // Check if it's visible
+      if (editorElement.offsetHeight > 100) {
+        // Try to get the model from the view lines
+        const viewLines = editorElement.querySelectorAll('.view-line');
+        if (viewLines.length > 0) {
+          let code = Array.from(viewLines)
+            .map(line => {
+              // Get the text content, preserving spaces
+              const spans = line.querySelectorAll('span');
+              return Array.from(spans).map(span => span.textContent).join('');
+            })
+            .join('\n');
+          
+          if (code && code.length > 10) {
+            return code;
+          }
+        }
       }
     }
 
+    // Method 3: Try textarea fallback (for older UI or mobile)
+    const textarea = document.querySelector('textarea[autocomplete="off"]');
+    if (textarea && textarea.value) {
+      return textarea.value;
+    }
+
+    // Method 4: Look for code mirror elements
+    const codeMirror = document.querySelector('.CodeMirror');
+    if (codeMirror && codeMirror.CodeMirror) {
+      return codeMirror.CodeMirror.getValue();
+    }
+
+    console.warn('[leetSign] Could not extract code from editor');
     return '';
   } catch (error) {
     console.error('[leetSign] Error getting editor content:', error);
@@ -150,14 +187,28 @@ function setupSubmissionListener() {
 // Handle when a solution is accepted
 async function handleSolutionAccepted() {
   try {
+    // Wait a bit for the page to settle after submission
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    
     problemData = getProblemData();
     
-    if (!problemData || !problemData.code || problemData.code.length < 10) {
-      console.log('[leetSign] Insufficient problem data');
+    if (!problemData) {
+      console.error('[leetSign] Failed to extract problem data');
+      showNotification('Failed to extract problem data', 'error');
+      return;
+    }
+    
+    if (!problemData.code || problemData.code.length < 10) {
+      console.error('[leetSign] Insufficient code data. Code length:', problemData.code ? problemData.code.length : 0);
+      showNotification('Failed to extract your code. Please try again.', 'error');
       return;
     }
 
-    console.log('[leetSign] Sending solution to background script:', problemData);
+    console.log('[leetSign] Sending solution to background script:', {
+      ...problemData,
+      code: `${problemData.code.substring(0, 50)}... (${problemData.code.length} chars)`,
+      description: `${problemData.description.substring(0, 50)}... (${problemData.description.length} chars)`
+    });
 
     // Send message to background script
     chrome.runtime.sendMessage(
