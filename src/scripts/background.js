@@ -27,24 +27,30 @@ async function handlePushToGitHub(problemData) {
       throw new Error('GitHub configuration not found. Please configure the extension.');
     }
 
-    // Prepare file path and content
-    const { filePath, fileName, content } = prepareCommitData(problemData, config);
+    // Prepare file paths and content for both README and code file
+    const { folderPath, readmePath, codePath, readmeContent, codeContent, problemTitle } = 
+      prepareCommitData(problemData, config);
 
     // Check if repository exists, create if not
     await ensureRepositoryExists(config);
 
-    // Create or update file in repository
-    const fileData = await getFileData(config, filePath);
-
-    if (fileData.sha) {
-      // File exists, update it
-      await updateFile(config, filePath, content, fileData.sha);
+    // Create or update README file
+    const readmeData = await getFileData(config, readmePath);
+    if (readmeData.sha) {
+      await updateFile(config, readmePath, readmeContent, readmeData.sha);
     } else {
-      // File doesn't exist, create it
-      await createFile(config, filePath, content);
+      await createFile(config, readmePath, readmeContent);
     }
 
-    return `Successfully pushed ${fileName} to GitHub!`;
+    // Create or update code file
+    const codeData = await getFileData(config, codePath);
+    if (codeData.sha) {
+      await updateFile(config, codePath, codeContent, codeData.sha);
+    } else {
+      await createFile(config, codePath, codeContent);
+    }
+
+    return `Successfully pushed ${problemTitle} to GitHub in folder ${folderPath}!`;
   } catch (error) {
     console.error('[leetSign] Error in handlePushToGitHub:', error);
     throw error;
@@ -66,41 +72,123 @@ async function getStoredConfig() {
 function prepareCommitData(problemData, config) {
   const { title, slug, difficulty, code, description } = problemData;
   
-  // Prepare file content with metadata
-  let fileContent = `# ${title}\n\n`;
-  fileContent += `**Difficulty:** ${difficulty}\n\n`;
-  fileContent += `**LeetCode:** [Link](https://leetcode.com/problems/${slug}/)\n\n`;
+  // Detect language from code to determine file extension
+  const language = detectLanguageFromCode(code);
+  const fileExtension = getFileExtensionForLanguage(language);
   
-  if (config.includeNotes !== false) {
-    fileContent += `## Description\n${description}\n\n`;
-  }
+  // Create folder name from problem slug
+  const folderName = slug;
   
-  fileContent += `## Solution\n\`\`\`\n${code}\n\`\`\`\n`;
-  fileContent += `\n---\n*Last updated: ${new Date().toISOString()}*\n`;
-
-  // Determine folder structure
-  let folderPath = '';
+  // Determine base folder structure
+  let basePath = '';
   switch (config.folderStructure) {
     case 'difficulty':
-      folderPath = `${difficulty}/`;
+      basePath = `${difficulty}/`;
       break;
     case 'category':
-      // Try to extract category from description (simplified)
-      folderPath = 'Solutions/';
+      basePath = 'Solutions/';
       break;
     case 'flat':
     default:
-      folderPath = '';
+      basePath = '';
   }
-
-  const fileName = slug.replace(/-/g, '_') + '.md';
-  const filePath = folderPath ? `${folderPath}${fileName}` : fileName;
+  
+  // Full folder path: basePath + problemFolder
+  const folderPath = `${basePath}${folderName}`;
+  
+  // README.md path
+  const readmePath = `${folderPath}/README.md`;
+  
+  // Code file path (e.g., solution.js, solution.py, solution.cpp)
+  const codePath = `${folderPath}/solution.${fileExtension}`;
+  
+  // Prepare README content with problem statement
+  let readmeContent = `# ${title}\n\n`;
+  readmeContent += `**Difficulty:** ${difficulty}\n\n`;
+  readmeContent += `**LeetCode Link:** [${slug}](https://leetcode.com/problems/${slug}/)\n\n`;
+  readmeContent += `---\n\n`;
+  readmeContent += `## Problem Description\n\n`;
+  readmeContent += `${description}\n\n`;
+  readmeContent += `---\n\n`;
+  readmeContent += `## Solution\n\n`;
+  readmeContent += `See [solution.${fileExtension}](./solution.${fileExtension}) for the implementation.\n\n`;
+  readmeContent += `**Language:** ${language}\n\n`;
+  readmeContent += `---\n\n`;
+  readmeContent += `*Last updated: ${new Date().toISOString()}*\n`;
+  
+  // Prepare code file content
+  let codeContent = `/**\n`;
+  codeContent += ` * Problem: ${title}\n`;
+  codeContent += ` * Difficulty: ${difficulty}\n`;
+  codeContent += ` * LeetCode: https://leetcode.com/problems/${slug}/\n`;
+  codeContent += ` * \n`;
+  codeContent += ` * Solution\n`;
+  codeContent += ` */\n\n`;
+  codeContent += `${code}\n`;
 
   return {
-    filePath,
-    fileName,
-    content: fileContent
+    folderPath,
+    readmePath,
+    codePath,
+    readmeContent,
+    codeContent,
+    problemTitle: title
   };
+}
+
+// Helper function to detect language from code
+function detectLanguageFromCode(code) {
+  if (!code) return 'txt';
+  
+  // Check for language-specific patterns
+  if (code.includes('def ') || code.includes('import ') || code.includes('class ') && code.includes(':')) {
+    return 'Python';
+  }
+  if (code.includes('function ') || code.includes('const ') || code.includes('let ') || code.includes('var ')) {
+    return 'JavaScript';
+  }
+  if (code.includes('public class ') || code.includes('public static void main')) {
+    return 'Java';
+  }
+  if (code.includes('#include') || code.includes('using namespace std')) {
+    return 'C++';
+  }
+  if (code.includes('using System') || code.includes('namespace ')) {
+    return 'C#';
+  }
+  if (code.includes('package main') || code.includes('func ')) {
+    return 'Go';
+  }
+  if (code.includes('fn ') && code.includes('->')) {
+    return 'Rust';
+  }
+  if (code.includes('interface ') || code.includes(': string') || code.includes(': number')) {
+    return 'TypeScript';
+  }
+  
+  return 'txt';
+}
+
+// Helper function to get file extension for language
+function getFileExtensionForLanguage(language) {
+  const extensions = {
+    'Python': 'py',
+    'JavaScript': 'js',
+    'Java': 'java',
+    'C++': 'cpp',
+    'C#': 'cs',
+    'Go': 'go',
+    'Rust': 'rs',
+    'TypeScript': 'ts',
+    'C': 'c',
+    'Ruby': 'rb',
+    'Swift': 'swift',
+    'Kotlin': 'kt',
+    'PHP': 'php',
+    'Scala': 'scala'
+  };
+  
+  return extensions[language] || 'txt';
 }
 
 async function ensureRepositoryExists(config) {

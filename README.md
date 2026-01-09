@@ -77,7 +77,24 @@ A powerful browser extension that automatically pushes your LeetCode solutions t
    - Captures your solution code
    - Extracts problem metadata
    - Creates a GitHub repository if it doesn't exist
-   - Commits the solution to your repository
+   - Creates a folder for the problem (e.g., `two-sum/`)
+   - Inside the folder, creates:
+     - `README.md` - Contains the problem statement, description, and difficulty
+     - `solution.{ext}` - Contains your code solution (extension based on language)
+
+**Example folder structure created in your GitHub repo:**
+```
+leetcode-solutions/
+├── two-sum/
+│   ├── README.md          # Problem statement
+│   └── solution.js        # Your solution code
+├── add-two-numbers/
+│   ├── README.md
+│   └── solution.py
+└── longest-substring/
+    ├── README.md
+    └── solution.cpp
+```
 
 That's it! Your solutions are now synced to GitHub automatically.
 
@@ -105,6 +122,58 @@ LeetSign/
 
 ## How It Works
 
+When you solve a LeetCode problem, leetSign will:
+
+1. **Detect** when you successfully submit a solution
+2. **Extract** the problem details (title, description, difficulty, code)
+3. **Create** a folder named after the problem slug (e.g., `two-sum`)
+4. **Generate** two files in that folder:
+   - `README.md` - Problem statement, description, and metadata
+   - `solution.{ext}` - Your code solution with proper file extension
+5. **Push** both files to your GitHub repository
+
+### Example Output
+
+After solving "Two Sum" in JavaScript, your repo will have:
+
+**`two-sum/README.md`:**
+```markdown
+# Two Sum
+
+**Difficulty:** Easy
+
+**LeetCode Link:** [two-sum](https://leetcode.com/problems/two-sum/)
+
+---
+
+## Problem Description
+
+Given an array of integers nums and an integer target, return indices...
+
+---
+
+## Solution
+
+See [solution.js](./solution.js) for the implementation.
+```
+
+**`two-sum/solution.js`:**
+```javascript
+/**
+ * Problem: Two Sum
+ * Difficulty: Easy
+ * LeetCode: https://leetcode.com/problems/two-sum/
+ */
+
+var twoSum = function(nums, target) {
+    // Your solution code here
+};
+```
+
+---
+
+### Technical Details
+
 ### Content Script (`content.js`)
 - Monitors the LeetCode problem page
 - Detects when a solution is "Accepted"
@@ -115,7 +184,8 @@ LeetSign/
 - Receives problem data from content script
 - Retrieves stored GitHub configuration
 - Checks if repository exists (creates if needed)
-- Pushes solution file to GitHub
+- Creates a folder for each problem with README.md and solution file
+- Pushes both files to GitHub
 - Handles file creation and updates
 
 ### Popup UI (`popup.html` & `popup.js`)
