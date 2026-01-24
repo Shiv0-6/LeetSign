@@ -3,8 +3,11 @@ document.getElementById('saveBtn').addEventListener('click', saveConfiguration);
 document.getElementById('testBtn').addEventListener('click', testConnection);
 document.getElementById('clearBtn').addEventListener('click', clearConfiguration);
 
-// Load saved configuration on popup open
-document.addEventListener('DOMContentLoaded', loadConfiguration);
+// Load saved configuration and stats on popup open
+document.addEventListener('DOMContentLoaded', () => {
+  loadConfiguration();
+  loadStats();
+});
 
 async function saveConfiguration() {
   const token = document.getElementById('githubToken').value;
@@ -127,6 +130,35 @@ function clearConfiguration() {
       showMessage('Configuration cleared', 'success');
     });
   }
+}
+
+function loadStats() {
+  chrome.runtime.sendMessage({ action: 'getStats' }, (response) => {
+    if (response && response.success && response.stats) {
+      renderStats(response.stats);
+    } else {
+      renderStats();
+    }
+  });
+}
+
+function renderStats(stats = {}) {
+  const easy = Array.isArray(stats.easy) ? stats.easy.length : 0;
+  const medium = Array.isArray(stats.medium) ? stats.medium.length : 0;
+  const hard = Array.isArray(stats.hard) ? stats.hard.length : 0;
+  const total = Number.isFinite(stats.total) ? stats.total : (easy + medium + hard);
+  const updated = stats.lastUpdated ? new Date(stats.lastUpdated).toLocaleString() : '—';
+
+  const setText = (id, value) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+  };
+
+  setText('statEasy', easy);
+  setText('statMedium', medium);
+  setText('statHard', hard);
+  setText('statTotal', total);
+  setText('statUpdated', updated);
 }
 
 function showMessage(message, type) {

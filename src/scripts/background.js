@@ -15,6 +15,14 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     
     // Return true to indicate we'll send response asynchronously
     return true;
+  } else if (request.action === 'getStats') {
+    getSolveStats()
+      .then(stats => sendResponse({ success: true, stats }))
+      .catch(error => {
+        console.error('[leetSign] Error getting stats:', error);
+        sendResponse({ success: false, error: error.message });
+      });
+    return true;
   }
 });
 
@@ -50,11 +58,86 @@ async function handlePushToGitHub(problemData) {
       await createFile(config, codePath, codeContent);
     }
 
+    // Record solve stats by difficulty
+    await recordSolveStats(problemData);
+
     return `Successfully pushed ${problemTitle} to GitHub in folder ${folderPath}!`;
   } catch (error) {
     console.error('[leetSign] Error in handlePushToGitHub:', error);
     throw error;
   }
+}
+
+function normalizeDifficulty(difficulty) {
+  const diff = (difficulty || 'Medium').toLowerCase();
+  if (diff.includes('easy')) return 'easy';
+  if (diff.includes('hard')) return 'hard';
+  return 'medium';
+}
+
+function defaultStats() {
+  return {
+    easy: [],
+    medium: [],
+    hard: [],
+    allSlugs: [],
+    total: 0,
+    lastUpdated: null
+  };
+}
+
+function getSolveStats() {
+  return new Promise((resolve) => {
+    chrome.storage.local.get(['leetSignStats'], (result) => {
+      const stats = result.leetSignStats || defaultStats();
+      // Ensure required keys exist in case of old shape
+      stats.easy = stats.easy || [];
+      stats.medium = stats.medium || [];
+      stats.hard = stats.hard || [];
+      stats.allSlugs = stats.allSlugs || [];
+      stats.total = stats.total || stats.allSlugs.length;
+      resolve(stats);
+    });
+  });
+}
+
+function recordSolveStats(problemData) {
+  const { slug, difficulty } = problemData || {};
+  if (!slug) return Promise.resolve(defaultStats());
+
+  const diffKey = normalizeDifficulty(difficulty);
+
+  return new Promise((resolve) => {
+    chrome.storage.local.get(['leetSignStats'], (result) => {
+      const stats = result.leetSignStats || defaultStats();
+
+      // Initialize missing keys for backward compatibility
+      stats.easy = stats.easy || [];
+      stats.medium = stats.medium || [];
+      stats.hard = stats.hard || [];
+      stats.allSlugs = stats.allSlugs || [];
+
+      let changed = false;
+
+      if (!stats[diffKey].includes(slug)) {
+        stats[diffKey].push(slug);
+        changed = true;
+      }
+
+      if (!stats.allSlugs.includes(slug)) {
+        stats.allSlugs.push(slug);
+        changed = true;
+      }
+
+      if (changed) {
+        stats.total = stats.allSlugs.length;
+        stats.lastUpdated = new Date().toISOString();
+        chrome.storage.local.set({ leetSignStats: stats }, () => resolve(stats));
+      } else {
+        resolve(stats);
+      }
+    });
+  });
 }
 
 async function getStoredConfig() {

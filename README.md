@@ -11,6 +11,7 @@ A powerful browser extension that automatically pushes your LeetCode solutions t
 🔒 **Secure**: Uses GitHub Personal Access Tokens for authentication  
 📝 **Rich Metadata**: Includes problem description, difficulty, and links  
 🚀 **Zero Configuration After Setup**: Works automatically after initial setup  
+📊 **Progress Stats**: See counts of unique Easy/Medium/Hard problems solved
 
 ## Installation
 

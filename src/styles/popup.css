@@ -226,6 +226,46 @@ select:focus {
   display: none;
 }
 
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+  margin-bottom: 8px;
+}
+
+.stat-card {
+  padding: 12px;
+  border-radius: 8px;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
+}
+
+.stat-card .label {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.9;
+}
+
+.stat-card .value {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.stat-card.easy { background: linear-gradient(135deg, #34d399, #10b981); }
+.stat-card.medium { background: linear-gradient(135deg, #60a5fa, #3b82f6); }
+.stat-card.hard { background: linear-gradient(135deg, #f97316, #ea580c); }
+.stat-card.total { background: linear-gradient(135deg, #a78bfa, #8b5cf6); }
+
+.stat-meta {
+  color: #666;
+  font-size: 12px;
+}
+
 @keyframes slideIn {
   from {
     opacity: 0;
