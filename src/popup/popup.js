@@ -110,7 +110,7 @@ function loadConfiguration() {
       document.getElementById('githubUsername').value = config.githubUsername || '';
       document.getElementById('autoCommit').checked = config.autoCommit !== false;
       document.getElementById('includeNotes').checked = config.includeNotes !== false;
-      document.getElementById('folderStructure').value = config.folderStructure || 'difficulty';
+      document.getElementById('folderStructure').value = config.folderStructure || 'questions';
     }
   });
 }
@@ -123,7 +123,7 @@ function clearConfiguration() {
       document.getElementById('githubUsername').value = '';
       document.getElementById('autoCommit').checked = true;
       document.getElementById('includeNotes').checked = true;
-      document.getElementById('folderStructure').value = 'difficulty';
+      document.getElementById('folderStructure').value = 'questions';
       showMessage('Configuration cleared', 'success');
     });
   }

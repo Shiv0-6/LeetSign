@@ -80,7 +80,7 @@ function prepareCommitData(problemData, config) {
   const folderName = slug;
   
   // Determine base folder structure
-  let basePath = '';
+  let basePath = 'questions/';
   switch (config.folderStructure) {
     case 'difficulty':
       basePath = `${difficulty}/`;
@@ -89,8 +89,10 @@ function prepareCommitData(problemData, config) {
       basePath = 'Solutions/';
       break;
     case 'flat':
-    default:
       basePath = '';
+      break;
+    default:
+      basePath = 'questions/';
   }
   
   // Full folder path: basePath + problemFolder

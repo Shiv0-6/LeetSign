@@ -4,6 +4,7 @@ console.log('[leetSign] Content script loaded');
 // Observe for submission success
 let problemData = null;
 let submissionCount = 0;
+let lastKnownCode = '';
 
 // Extract problem information from the page
 function getProblemData() {
@@ -60,7 +61,10 @@ function getProblemData() {
     }
 
     // Get code editor content
-    const code = getEditorContent();
+    let code = getEditorContent();
+    if ((!code || code.length < 10) && lastKnownCode && lastKnownCode.length >= 10) {
+      code = lastKnownCode;
+    }
 
     const data = {
       title,
@@ -98,6 +102,21 @@ function getEditorContent() {
         const code = editors[0].getValue();
         if (code && code.length > 10) {
           return code;
+        }
+      }
+      // Method 1b: Fallback to models if editors list is empty or not bound
+      const models = window.monaco.editor.getModels ? window.monaco.editor.getModels() : [];
+      if (models && models.length > 0) {
+        // Prefer the largest model (usually the active editor's model)
+        let best = models[0];
+        for (const m of models) {
+          if ((m.getValueLength ? m.getValueLength() : m.getValue().length) > (best.getValueLength ? best.getValueLength() : best.getValue().length)) {
+            best = m;
+          }
+        }
+        const codeFromModel = best.getValue();
+        if (codeFromModel && codeFromModel.length > 10) {
+          return codeFromModel;
         }
       }
     }
@@ -142,6 +161,25 @@ function getEditorContent() {
   } catch (error) {
     console.error('[leetSign] Error getting editor content:', error);
     return '';
+  }
+}
+
+// Periodically cache the latest code from the editor so we have a fallback
+function startCodePolling() {
+  try {
+    const poll = () => {
+      try {
+        const code = getEditorContent();
+        if (code && code.length >= 10) {
+          lastKnownCode = code;
+        }
+      } catch (_) {}
+    };
+    // Initial attempt and then periodic
+    poll();
+    setInterval(poll, 1500);
+  } catch (e) {
+    console.warn('[leetSign] Code polling setup failed');
   }
 }
 
@@ -287,9 +325,13 @@ window.fetch = function(...args) {
 
 // Setup listeners when page loads
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', setupSubmissionListener);
+  document.addEventListener('DOMContentLoaded', () => {
+    setupSubmissionListener();
+    startCodePolling();
+  });
 } else {
   setupSubmissionListener();
+  startCodePolling();
 }
 
 console.log('[leetSign] Content script initialized');

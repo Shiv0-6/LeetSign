@@ -63,6 +63,7 @@ A powerful browser extension that automatically pushes your LeetCode solutions t
 3. Enter a repository name (e.g., `leetcode-solutions`)
 4. The username will be auto-filled when you save
 5. Choose your preferred folder structure:
+   - **Questions Folder (default)**: `questions/{problem-slug}/`
    - **By Difficulty**: `Easy/`, `Medium/`, `Hard/` folders
    - **By Category**: Organized by problem category
    - **Flat**: All solutions in the root directory
@@ -84,16 +85,17 @@ A powerful browser extension that automatically pushes your LeetCode solutions t
 
 **Example folder structure created in your GitHub repo:**
 ```
-leetcode-solutions/
-├── two-sum/
-│   ├── README.md          # Problem statement
-│   └── solution.js        # Your solution code
-├── add-two-numbers/
-│   ├── README.md
-│   └── solution.py
-└── longest-substring/
-    ├── README.md
-    └── solution.cpp
+leetcode/
+└── questions/
+   ├── two-sum/
+   │   ├── README.md          # Problem statement
+   │   └── solution.js        # Your solution code
+   ├── add-two-numbers/
+   │   ├── README.md
+   │   └── solution.py
+   └── longest-substring/
+      ├── README.md
+      └── solution.cpp
 ```
 
 That's it! Your solutions are now synced to GitHub automatically.
@@ -132,46 +134,6 @@ When you solve a LeetCode problem, leetSign will:
    - `solution.{ext}` - Your code solution with proper file extension
 5. **Push** both files to your GitHub repository
 
-### Example Output
-
-After solving "Two Sum" in JavaScript, your repo will have:
-
-**`two-sum/README.md`:**
-```markdown
-# Two Sum
-
-**Difficulty:** Easy
-
-**LeetCode Link:** [two-sum](https://leetcode.com/problems/two-sum/)
-
----
-
-## Problem Description
-
-Given an array of integers nums and an integer target, return indices...
-
----
-
-## Solution
-
-See [solution.js](./solution.js) for the implementation.
-```
-
-**`two-sum/solution.js`:**
-```javascript
-/**
- * Problem: Two Sum
- * Difficulty: Easy
- * LeetCode: https://leetcode.com/problems/two-sum/
- */
-
-var twoSum = function(nums, target) {
-    // Your solution code here
-};
-```
-
----
-
 ### Technical Details
 
 ### Content Script (`content.js`)
@@ -204,38 +166,6 @@ var twoSum = function(nums, target) {
 | **Include Notes** | Include problem difficulty and tags | Enabled |
 | **Folder Structure** | How to organize solutions | By Difficulty |
 
-## Example Output
-
-When a solution is pushed, it creates a file like:
-
-**File**: `Medium/two_sum.md`
-
-**Content**:
-```markdown
-# Two Sum
-
-**Difficulty:** Medium
-
-**LeetCode:** [Link](https://leetcode.com/problems/two-sum/)
-
-## Description
-Given an array of integers nums and an integer target, return the indices of the two numbers that add up to target.
-
-## Solution
-```
-def twoSum(nums, target):
-    seen = {}
-    for i, num in enumerate(nums):
-        complement = target - num
-        if complement in seen:
-            return [seen[complement], i]
-        seen[num] = i
-    return []
-```
-
----
-*Last updated: 2026-01-05T10:30:00.000Z*
-```
 
 ## Troubleshooting
 
