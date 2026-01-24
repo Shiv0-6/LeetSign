@@ -7,6 +7,7 @@ document.getElementById('clearBtn').addEventListener('click', clearConfiguration
 document.addEventListener('DOMContentLoaded', () => {
   loadConfiguration();
   loadStats();
+  setupCollapsibles();
 });
 
 async function saveConfiguration() {
@@ -159,6 +160,48 @@ function renderStats(stats = {}) {
   setText('statHard', hard);
   setText('statTotal', total);
   setText('statUpdated', updated);
+}
+
+function setupCollapsibles() {
+  const sections = document.querySelectorAll('.collapsible');
+  sections.forEach(section => {
+    const header = section.querySelector('[data-toggle]');
+    const chevron = section.querySelector('.chevron');
+    const body = section.querySelector('.section-body');
+    if (!header || !body) return;
+
+    const setCollapsed = (collapsed) => {
+      section.classList.toggle('collapsed', collapsed);
+      section.dataset.pinned = collapsed ? 'false' : (section.dataset.pinned || 'false');
+      if (chevron) chevron.textContent = collapsed ? '▸' : '▾';
+    };
+
+    // Start collapsed
+    setCollapsed(true);
+
+    header.addEventListener('click', () => {
+      const pinned = section.dataset.pinned === 'true';
+      const collapsed = section.classList.contains('collapsed');
+      if (collapsed) {
+        section.dataset.pinned = 'true';
+        setCollapsed(false);
+      } else if (pinned) {
+        section.dataset.pinned = 'false';
+        setCollapsed(true);
+      }
+    });
+
+    section.addEventListener('mouseenter', () => {
+      if (section.classList.contains('collapsed')) {
+        setCollapsed(false);
+      }
+    });
+
+    section.addEventListener('mouseleave', () => {
+      const pinned = section.dataset.pinned === 'true';
+      if (!pinned) setCollapsed(true);
+    });
+  });
 }
 
 function showMessage(message, type) {

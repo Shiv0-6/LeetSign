@@ -57,6 +57,59 @@ h3 {
   border-bottom: none;
 }
 
+.section.collapsible {
+  border: 1px solid #f0f0f0;
+  border-radius: 10px;
+  padding: 12px 14px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.06);
+}
+
+.section.collapsible .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+
+.section.collapsible h2 {
+  margin-bottom: 0;
+}
+
+.section-sub {
+  color: #777;
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+.chevron {
+  font-size: 16px;
+  color: #777;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.section.collapsible:hover .chevron {
+  color: #4c51bf;
+}
+
+.section-body {
+  overflow: hidden;
+  max-height: 1200px;
+  transition: max-height 0.25s ease, opacity 0.2s ease;
+  opacity: 1;
+  padding-top: 12px;
+}
+
+.section.collapsible.collapsed .section-body {
+  max-height: 0;
+  opacity: 0;
+  padding-top: 0;
+}
+
+.section.collapsible.collapsed {
+  background: #fafafa;
+}
+
 .info-section {
   background: #f5f7ff;
   padding: 15px;
