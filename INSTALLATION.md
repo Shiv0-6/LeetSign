@@ -1,6 +1,6 @@
-# Installation Guide for leetSign
+# Installation Guide for CodeVault
 
-This guide will walk you through installing the leetSign extension step-by-step.
+This guide will walk you through installing the CodeVault extension step-by-step.
 
 ## Prerequisites
 
@@ -13,15 +13,15 @@ This guide will walk you through installing the leetSign extension step-by-step.
 ### Option A: Download from GitHub
 ```bash
 # Clone the repository
-git clone https://github.com/yourusername/leetSign.git
-cd leetSign
+git clone https://github.com/yourusername/CodeVault.git
+cd CodeVault
 ```
 
 ### Option B: Manual Download
-1. Go to the [leetSign GitHub repository](https://github.com/yourusername/leetSign)
+1. Go to the [CodeVault GitHub repository](https://github.com/yourusername/CodeVault)
 2. Click "Code" → "Download ZIP"
 3. Extract the ZIP file
-4. Rename the folder to `leetSign`
+4. Rename the folder to `CodeVault`
 
 ## Step 2: Install on Chrome/Brave
 
@@ -37,7 +37,7 @@ cd leetSign
 
 3. **Load the Extension**
    - Click "Load unpacked" button
-   - Navigate to your `leetSign` folder
+   - Navigate to your `CodeVault` folder
    - Click "Select Folder"
 
 4. **Verify Installation**
@@ -53,7 +53,7 @@ Same steps as Chrome (Brave uses Chromium)
 1. Go to `edge://extensions/`
 2. Enable "Developer mode"
 3. Click "Load unpacked"
-4. Select the `leetSign` folder
+4. Select the `CodeVault` folder
 
 ## Step 3: Get a GitHub Personal Access Token
 
@@ -64,7 +64,7 @@ Same steps as Chrome (Brave uses Chromium)
 
 2. Click **"Generate new token (classic)"**
 
-3. **Name your token** (e.g., "leetSign")
+3. **Name your token** (e.g., "CodeVault")
 
 4. **Set expiration** (e.g., 90 days or No expiration)
 
@@ -79,10 +79,10 @@ Same steps as Chrome (Brave uses Chromium)
    - You won't be able to see it again
    - Store it securely
 
-## Step 4: Configure leetSign
+## Step 4: Configure CodeVault
 
 1. **Open the Extension**
-   - Click the leetSign icon in your toolbar (or go to extensions if not pinned)
+   - Click the CodeVault icon in your toolbar (or go to extensions if not pinned)
    - A popup will appear
 
 2. **Enter GitHub Token**
@@ -115,7 +115,7 @@ Same steps as Chrome (Brave uses Chromium)
 1. Go to [LeetCode.com](https://leetcode.com)
 2. Solve any practice problem
 3. When you get "Accepted":
-   - You should see a notification from leetSign
+   - You should see a notification from CodeVault
    - The solution file should appear in your GitHub repository
 
 ### Verify Your Repository:
@@ -130,13 +130,13 @@ Same steps as Chrome (Brave uses Chromium)
 ## Installation for Firefox
 
 1. **Download the Extension**
-   - Clone or download leetSign as described above
+   - Clone or download CodeVault as described above
 
 2. **Install Extension**
    - Go to `about:debugging` in Firefox
    - Click "This Firefox" on the left
    - Click "Load Temporary Add-on"
-   - Select the `manifest.json` file from leetSign folder
+   - Select the `manifest.json` file from CodeVault folder
 
    **Note:** Firefox temporary installations expire when you restart the browser. For permanent installation:
    - Build and sign it (requires Mozilla Developer Account)
@@ -168,7 +168,7 @@ Same steps as Chrome (Brave uses Chromium)
 ### Cannot Load Unpacked
 
 - Check the folder contains `manifest.json`
-- Ensure you selected the root `leetSign` folder, not a subfolder
+- Ensure you selected the root `CodeVault` folder, not a subfolder
 - Try creating a copy of the folder in a different location
 
 ### Extension Crashes on Load
@@ -199,19 +199,19 @@ To get the latest version:
 
 1. Download the updated files from GitHub
 2. Go to `chrome://extensions/`
-3. Find leetSign and click the trash icon to remove it
+3. Find CodeVault and click the trash icon to remove it
 4. Reload it following steps 1-3 above
 
 ## Uninstalling
 
 ### Chrome/Brave/Edge:
 1. Go to `chrome://extensions/` (or `edge://extensions/`)
-2. Find leetSign
+2. Find CodeVault
 3. Click the trash/remove icon
 
 ### Firefox:
 1. Go to `about:addons`
-2. Find leetSign
+2. Find CodeVault
 3. Click the menu (...) → Remove
 
 ## Getting Help

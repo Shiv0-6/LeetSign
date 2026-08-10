@@ -1,13 +1,13 @@
-# Contributing to leetSign
+# Contributing to CodeVault
 
-Thank you for your interest in contributing to leetSign! This document provides guidelines and instructions for contributing.
+Thank you for your interest in contributing to CodeVault! This document provides guidelines and instructions for contributing.
 
 ## How to Contribute
 
 ### Reporting Bugs
 
 Before reporting a bug:
-1. Check if the bug already exists in [Issues](https://github.com/yourusername/leetSign/issues)
+1. Check if the bug already exists in [Issues](https://github.com/yourusername/CodeVault/issues)
 2. Ensure you're using the latest version
 
 **When reporting, please include:**
@@ -30,8 +30,8 @@ Feature requests are welcome! Please:
 
 1. **Fork the repository**
    ```bash
-   git clone https://github.com/yourusername/leetSign.git
-   cd leetSign
+   git clone https://github.com/yourusername/CodeVault.git
+   cd CodeVault
    ```
 
 2. **Create a feature branch**
@@ -136,7 +136,7 @@ const difficulty = extractDifficulty(element);
 ## Project Structure
 
 ```
-leetSign/
+CodeVault/
 ├── src/
 │   ├── popup/           # Configuration UI
 │   ├── scripts/         # Core functionality
@@ -181,7 +181,7 @@ leetSign/
    ```bash
    # Go to chrome://extensions/
    # Enable Developer Mode
-   # Click Load Unpacked → Select leetSign folder
+   # Click Load Unpacked → Select CodeVault folder
    ```
 
 2. **Inspect extension**
@@ -192,26 +192,26 @@ leetSign/
 3. **Test on LeetCode**
    - Go to any LeetCode problem
    - Open DevTools (F12)
-   - Check Console for [leetSign] logs
+   - Check Console for [CodeVault] logs
    - Solve a problem and verify detection
 
 ### Debugging Tips
 
 ```javascript
 // Use console logs with distinctive prefix
-console.log('[leetSign] Message here');
-console.error('[leetSign] Error here');
+console.log('[CodeVault] Message here');
+console.error('[CodeVault] Error here');
 
 // Check if DOM elements exist
 if (element) {
-  console.log('[leetSign] Element found:', element.textContent);
+  console.log('[CodeVault] Element found:', element.textContent);
 } else {
-  console.log('[leetSign] Element not found');
+  console.log('[CodeVault] Element not found');
 }
 
 // Log function parameters
 function saveSolution(data) {
-  console.log('[leetSign] Saving solution:', data);
+  console.log('[CodeVault] Saving solution:', data);
   // ...
 }
 ```
@@ -285,6 +285,6 @@ By contributing, you agree that your contributions will be licensed under the MI
 
 ---
 
-**Thank you for contributing to leetSign!** 🙌
+**Thank you for contributing to CodeVault!** 🙌
 
 Your help makes this extension better for everyone.

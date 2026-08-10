@@ -1,4 +1,4 @@
-# leetSign - LeetCode to GitHub Sync
+# CodeVault - LeetCode to GitHub Sync
 
 A powerful browser extension that automatically pushes your LeetCode solutions to GitHub, similar to LeetSync and LeetHub.
 
@@ -19,8 +19,8 @@ A powerful browser extension that automatically pushes your LeetCode solutions t
 
 1. **Clone or Download the Extension**
    ```bash
-   git clone https://github.com/yourusername/leetSign.git
-   cd leetSign
+   git clone https://github.com/yourusername/CodeVault.git
+   cd CodeVault
    ```
 
 2. **Open Chrome Extensions Page**
@@ -29,11 +29,11 @@ A powerful browser extension that automatically pushes your LeetCode solutions t
 
 3. **Load the Extension**
    - Click "Load unpacked"
-   - Navigate to the `LeetSign` folder and select it
+   - Navigate to the `CodeVault` folder and select it
    - The extension will appear in your extensions list
 
 4. **Configure the Extension**
-   - Click the leetSign icon in your extension toolbar
+   - Click the CodeVault icon in your extension toolbar
    - Enter your GitHub Personal Access Token
    - Enter your repository name
    - Click "Save Configuration"
@@ -42,7 +42,7 @@ A powerful browser extension that automatically pushes your LeetCode solutions t
 
 1. Go to `about:debugging#/runtime/this-firefox`
 2. Click "Load Temporary Add-on"
-3. Select `manifest.json` from the LeetSign folder
+3. Select `manifest.json` from the CodeVault folder
 4. Configure as described above
 
 ## Setup Instructions
@@ -57,9 +57,9 @@ A powerful browser extension that automatically pushes your LeetCode solutions t
 
 4. Copy the token (you won't be able to see it again!)
 
-### Step 2: Configure leetSign
+### Step 2: Configure CodeVault
 
-1. Click the leetSign extension icon in your toolbar
+1. Click the CodeVault extension icon in your toolbar
 2. Paste your GitHub token in the "GitHub Personal Access Token" field
 3. Enter a repository name (e.g., `leetcode-solutions`)
 4. The username will be auto-filled when you save
@@ -104,7 +104,7 @@ That's it! Your solutions are now synced to GitHub automatically.
 ## File Structure
 
 ```
-LeetSign/
+CodeVault/
 ├── manifest.json                 # Extension configuration
 ├── src/
 │   ├── popup/
@@ -125,7 +125,7 @@ LeetSign/
 
 ## How It Works
 
-When you solve a LeetCode problem, leetSign will:
+When you solve a LeetCode problem, CodeVault will:
 
 1. **Detect** when you successfully submit a solution
 2. **Extract** the problem details (title, description, difficulty, code)
@@ -184,7 +184,7 @@ When you solve a LeetCode problem, leetSign will:
 
 3. **Clear Cache**
    - Go to `chrome://extensions/`
-   - Find leetSign and click the refresh icon
+   - Find CodeVault and click the refresh icon
 
 ### GitHub Push Failures
 

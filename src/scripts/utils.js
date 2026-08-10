@@ -1,4 +1,4 @@
-// Utility functions for leetSign
+// Utility functions for CodeVault
 
 /**
  * Extract problem difficulty from various sources

@@ -1,6 +1,6 @@
 # 📚 Documentation Index
 
-Welcome to **leetSign** - Your complete browser extension for syncing LeetCode solutions to GitHub!
+Welcome to **CodeVault** - Your complete browser extension for syncing LeetCode solutions to GitHub!
 
 ## Quick Navigation
 
@@ -55,7 +55,7 @@ Welcome to **leetSign** - Your complete browser extension for syncing LeetCode s
 ## File Structure
 
 ```
-📦 leetSign
+📦 CodeVault
 ├── 📖 Documentation
 │   ├── README.md .................... Main documentation
 │   ├── QUICKSTART.md ................ 5-minute setup
@@ -179,4 +179,4 @@ Welcome to **leetSign** - Your complete browser extension for syncing LeetCode s
 ---
 
 *Last updated: January 5, 2026*  
-*leetSign v1.0.0 - Production Ready*
+*CodeVault v1.0.0 - Production Ready*

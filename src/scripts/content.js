@@ -1,5 +1,5 @@
 // Content Script - Detects when a solution is submitted on LeetCode
-console.log('[leetSign] Content script loaded');
+console.log('[CodeVault] Content script loaded');
 
 // Observe for submission success
 let problemData = null;
@@ -77,7 +77,7 @@ function getProblemData() {
     };
 
     // Log what we extracted for debugging
-    console.log('[leetSign] Extracted problem data:', {
+    console.log('[CodeVault] Extracted problem data:', {
       title: title ? 'Found' : 'Missing',
       slug: slug ? 'Found' : 'Missing',
       difficulty,
@@ -87,7 +87,7 @@ function getProblemData() {
 
     return data;
   } catch (error) {
-    console.error('[leetSign] Error extracting problem data:', error);
+    console.error('[CodeVault] Error extracting problem data:', error);
     return null;
   }
 }
@@ -156,10 +156,10 @@ function getEditorContent() {
       return codeMirror.CodeMirror.getValue();
     }
 
-    console.warn('[leetSign] Could not extract code from editor');
+    console.warn('[CodeVault] Could not extract code from editor');
     return '';
   } catch (error) {
-    console.error('[leetSign] Error getting editor content:', error);
+    console.error('[CodeVault] Error getting editor content:', error);
     return '';
   }
 }
@@ -179,7 +179,7 @@ function startCodePolling() {
     poll();
     setInterval(poll, 1500);
   } catch (e) {
-    console.warn('[leetSign] Code polling setup failed');
+    console.warn('[CodeVault] Code polling setup failed');
   }
 }
 
@@ -201,7 +201,7 @@ function setupSubmissionListener() {
               text.includes('passed') ||
               text.includes('Passed')
             ) {
-              console.log('[leetSign] Solution accepted detected');
+              console.log('[CodeVault] Solution accepted detected');
               handleSolutionAccepted();
               return;
             }
@@ -219,7 +219,7 @@ function setupSubmissionListener() {
     attributeFilter: ['class', 'style']
   });
 
-  console.log('[leetSign] Submission listener setup');
+  console.log('[CodeVault] Submission listener setup');
 }
 
 // Handle when a solution is accepted
@@ -231,18 +231,18 @@ async function handleSolutionAccepted() {
     problemData = getProblemData();
     
     if (!problemData) {
-      console.error('[leetSign] Failed to extract problem data');
+      console.error('[CodeVault] Failed to extract problem data');
       showNotification('Failed to extract problem data', 'error');
       return;
     }
     
     if (!problemData.code || problemData.code.length < 10) {
-      console.error('[leetSign] Insufficient code data. Code length:', problemData.code ? problemData.code.length : 0);
+      console.error('[CodeVault] Insufficient code data. Code length:', problemData.code ? problemData.code.length : 0);
       showNotification('Failed to extract your code. Please try again.', 'error');
       return;
     }
 
-    console.log('[leetSign] Sending solution to background script:', {
+    console.log('[CodeVault] Sending solution to background script:', {
       ...problemData,
       code: `${problemData.code.substring(0, 50)}... (${problemData.code.length} chars)`,
       description: `${problemData.description.substring(0, 50)}... (${problemData.description.length} chars)`
@@ -256,9 +256,9 @@ async function handleSolutionAccepted() {
       },
       (response) => {
         if (chrome.runtime.lastError) {
-          console.error('[leetSign] Error:', chrome.runtime.lastError);
+          console.error('[CodeVault] Error:', chrome.runtime.lastError);
         } else if (response) {
-          console.log('[leetSign] Response:', response);
+          console.log('[CodeVault] Response:', response);
           if (response.success) {
             showNotification('Solution pushed to GitHub!');
           } else {
@@ -268,7 +268,7 @@ async function handleSolutionAccepted() {
       }
     );
   } catch (error) {
-    console.error('[leetSign] Error handling solution:', error);
+    console.error('[CodeVault] Error handling solution:', error);
   }
 }
 
@@ -312,7 +312,7 @@ window.fetch = function(...args) {
         response.clone().json().then(data => {
           // Check if submission was accepted
           if (data.status_code === 10 || data.state === 'SUCCESS' || data.message === 'Accepted') {
-            console.log('[leetSign] Submission success detected via fetch');
+            console.log('[CodeVault] Submission success detected via fetch');
             handleSolutionAccepted();
           }
         }).catch(() => {});
@@ -334,4 +334,4 @@ if (document.readyState === 'loading') {
   startCodePolling();
 }
 
-console.log('[leetSign] Content script initialized');
+console.log('[CodeVault] Content script initialized');

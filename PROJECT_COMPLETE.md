@@ -1,8 +1,8 @@
-# leetSign - Project Complete! 🎉
+# CodeVault - Project Complete! 🎉
 
 ## Overview
 
-**leetSign** is a fully-featured browser extension that automatically syncs your LeetCode solutions to GitHub. It's similar to LeetHub and LeetSync but built from scratch with a modern, maintainable architecture.
+**CodeVault** is a fully-featured browser extension that automatically syncs your LeetCode solutions to GitHub. It's similar to LeetHub and LeetSync but built from scratch with a modern, maintainable architecture.
 
 ## What's Included
 
@@ -234,7 +234,7 @@ Potential features to add:
 ## File Structure Summary
 
 ```
-leetSign/                          # Root directory
+CodeVault/                          # Root directory
 ├── manifest.json                  # Extension manifest (v3)
 ├── package.json                   # Project metadata
 ├── .gitignore                     # Git ignore rules
@@ -269,8 +269,8 @@ leetSign/                          # Root directory
 - 📖 [Installation Guide](INSTALLATION.md)
 - 📚 [Full Documentation](README.md)
 - 🤝 [Contributing Guide](CONTRIBUTING.md)
-- 🐛 [Report Issues](https://github.com/yourusername/leetSign/issues)
-- 💡 [Request Features](https://github.com/yourusername/leetSign/discussions)
+- 🐛 [Report Issues](https://github.com/yourusername/CodeVault/issues)
+- 💡 [Request Features](https://github.com/yourusername/CodeVault/discussions)
 
 ## Ready to Use!
 
@@ -296,7 +296,7 @@ MIT License - Feel free to use, modify, and distribute!
 
 ---
 
-**Thank you for using leetSign!** 🎉
+**Thank you for using CodeVault!** 🎉
 
 If you find it helpful, please:
 - ⭐ Star the repository

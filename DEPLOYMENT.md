@@ -1,6 +1,6 @@
 # Deployment & Publishing Guide
 
-Guide for deploying leetSign to Chrome Web Store, Firefox Add-ons, or your own distribution channel.
+Guide for deploying CodeVault to Chrome Web Store, Firefox Add-ons, or your own distribution channel.
 
 ## Pre-Deployment Checklist
 
@@ -65,7 +65,7 @@ Semantic Versioning: `MAJOR.MINOR.PATCH`
    - Click "New Item"
    - Upload extension ZIP
    - Fill in details:
-     - Name: "leetSign"
+     - Name: "CodeVault"
      - Short description: "Automatically push LeetCode solutions to GitHub"
      - Detailed description: (from README.md)
      - Category: Productivity
@@ -85,7 +85,7 @@ Semantic Versioning: `MAJOR.MINOR.PATCH`
    - Add link to privacy policy
    - Example policy text:
    ```
-   leetSign does not collect, use, or share any personal data. 
+   CodeVault does not collect, use, or share any personal data. 
    GitHub tokens are stored locally in your browser only. 
    No analytics, no tracking, no external servers.
    ```
@@ -129,8 +129,8 @@ To release updates:
 2. **Prepare for Signing**
    ```bash
    # Create ZIP file of extension
-   cd /path/to/leetSign
-   zip -r leetSign.zip . -x "*.git*" "node_modules/*" ".DS_Store"
+   cd /path/to/CodeVault
+   zip -r CodeVault.zip . -x "*.git*" "node_modules/*" ".DS_Store"
    ```
 
 3. **Submit for Review**
@@ -138,7 +138,7 @@ To release updates:
    - Choose "On-site hosting"
    - Upload ZIP file
    - Fill in details:
-     - Name: "leetSign"
+     - Name: "CodeVault"
      - Category: Developer Tools
      - Description: (from README.md)
 
@@ -170,7 +170,7 @@ To release updates:
 2. **Package Extension**
    ```bash
    # Create distribution ZIP
-   zip -r leetSign-v1.0.0.zip . \
+   zip -r CodeVault-v1.0.0.zip . \
      -x "*.git*" "node_modules/*" ".DS_Store" \
      "*.md" ".gitignore" "package.json"
    ```
@@ -197,7 +197,7 @@ To release updates:
 # script: package.sh
 
 VERSION="1.0.0"
-NAME="leetSign"
+NAME="CodeVault"
 
 # Create temp directory
 mkdir -p dist/$NAME
@@ -228,7 +228,7 @@ Run: `bash package.sh`
 ### Effective Description
 
 ```
-leetSign - Automatically push LeetCode solutions to GitHub
+CodeVault - Automatically push LeetCode solutions to GitHub
 
 ✨ Features:
 • Automatic detection of solved problems
@@ -303,7 +303,7 @@ leetSign - Automatically push LeetCode solutions to GitHub
 ### Survey Questions
 
 Consider asking users:
-1. "How often do you use leetSign?"
+1. "How often do you use CodeVault?"
 2. "What's your favorite feature?"
 3. "What would make this better?"
 4. "Would you recommend it?"
@@ -321,7 +321,7 @@ Create discussion topics:
 ### Privacy Policy Template
 
 ```
-leetSign Privacy Policy
+CodeVault Privacy Policy
 
 1. Data Collection
    - We do NOT collect personal data

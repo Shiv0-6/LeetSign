@@ -1,5 +1,5 @@
 // Background Service Worker - Handles GitHub API interactions
-console.log('[leetSign] Background service worker started');
+console.log('[CodeVault] Background service worker started');
 
 // Listen for messages from content scripts
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -9,7 +9,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         sendResponse({ success: true, message: result });
       })
       .catch(error => {
-        console.error('[leetSign] Error:', error);
+        console.error('[CodeVault] Error:', error);
         sendResponse({ success: false, error: error.message });
       });
     
@@ -19,7 +19,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     getSolveStats()
       .then(stats => sendResponse({ success: true, stats }))
       .catch(error => {
-        console.error('[leetSign] Error getting stats:', error);
+        console.error('[CodeVault] Error getting stats:', error);
         sendResponse({ success: false, error: error.message });
       });
     return true;
@@ -63,7 +63,7 @@ async function handlePushToGitHub(problemData) {
 
     return `Successfully pushed ${problemTitle} to GitHub in folder ${folderPath}!`;
   } catch (error) {
-    console.error('[leetSign] Error in handlePushToGitHub:', error);
+    console.error('[CodeVault] Error in handlePushToGitHub:', error);
     throw error;
   }
 }
@@ -88,8 +88,8 @@ function defaultStats() {
 
 function getSolveStats() {
   return new Promise((resolve) => {
-    chrome.storage.local.get(['leetSignStats'], (result) => {
-      const stats = result.leetSignStats || defaultStats();
+    chrome.storage.local.get(['CodeVaultStats'], (result) => {
+      const stats = result.CodeVaultStats || defaultStats();
       // Ensure required keys exist in case of old shape
       stats.easy = stats.easy || [];
       stats.medium = stats.medium || [];
@@ -108,8 +108,8 @@ function recordSolveStats(problemData) {
   const diffKey = normalizeDifficulty(difficulty);
 
   return new Promise((resolve) => {
-    chrome.storage.local.get(['leetSignStats'], (result) => {
-      const stats = result.leetSignStats || defaultStats();
+    chrome.storage.local.get(['CodeVaultStats'], (result) => {
+      const stats = result.CodeVaultStats || defaultStats();
 
       // Initialize missing keys for backward compatibility
       stats.easy = stats.easy || [];
@@ -132,7 +132,7 @@ function recordSolveStats(problemData) {
       if (changed) {
         stats.total = stats.allSlugs.length;
         stats.lastUpdated = new Date().toISOString();
-        chrome.storage.local.set({ leetSignStats: stats }, () => resolve(stats));
+        chrome.storage.local.set({ CodeVaultStats: stats }, () => resolve(stats));
       } else {
         resolve(stats);
       }
@@ -142,9 +142,9 @@ function recordSolveStats(problemData) {
 
 async function getStoredConfig() {
   return new Promise((resolve, reject) => {
-    chrome.storage.local.get(['leetSignConfig'], (result) => {
-      if (result.leetSignConfig) {
-        resolve(result.leetSignConfig);
+    chrome.storage.local.get(['CodeVaultConfig'], (result) => {
+      if (result.CodeVaultConfig) {
+        resolve(result.CodeVaultConfig);
       } else {
         reject(new Error('No configuration found'));
       }
@@ -290,12 +290,12 @@ async function ensureRepositoryExists(config) {
     );
 
     if (response.ok) {
-      console.log('[leetSign] Repository exists');
+      console.log('[CodeVault] Repository exists');
       return;
     }
 
     if (response.status === 404) {
-      console.log('[leetSign] Repository not found, creating...');
+      console.log('[CodeVault] Repository not found, creating...');
       // Create repository
       const createResponse = await fetch('https://api.github.com/user/repos', {
         method: 'POST',
@@ -306,7 +306,7 @@ async function ensureRepositoryExists(config) {
         },
         body: JSON.stringify({
           name: config.githubRepo,
-          description: 'LeetCode solutions pushed by leetSign',
+          description: 'LeetCode solutions pushed by CodeVault',
           private: false,
           auto_init: true
         })
@@ -317,12 +317,12 @@ async function ensureRepositoryExists(config) {
         throw new Error(`Failed to create repository: ${error.message}`);
       }
 
-      console.log('[leetSign] Repository created successfully');
+      console.log('[CodeVault] Repository created successfully');
     } else {
       throw new Error(`Failed to check repository: ${response.statusText}`);
     }
   } catch (error) {
-    console.error('[leetSign] Error ensuring repository:', error);
+    console.error('[CodeVault] Error ensuring repository:', error);
     throw error;
   }
 }
@@ -350,7 +350,7 @@ async function getFileData(config, filePath) {
 
     throw new Error(`Failed to get file data: ${response.statusText}`);
   } catch (error) {
-    console.error('[leetSign] Error getting file data:', error);
+    console.error('[CodeVault] Error getting file data:', error);
     // Return empty object if file doesn't exist
     return { sha: null };
   }
@@ -384,9 +384,9 @@ async function createFile(config, filePath, content) {
       throw new Error(`Failed to create file: ${error.message}`);
     }
 
-    console.log('[leetSign] File created successfully');
+    console.log('[CodeVault] File created successfully');
   } catch (error) {
-    console.error('[leetSign] Error creating file:', error);
+    console.error('[CodeVault] Error creating file:', error);
     throw error;
   }
 }
@@ -444,9 +444,9 @@ async function updateFile(config, filePath, content, sha) {
       throw new Error(`Failed to update file: ${error.message}`);
     }
 
-    console.log('[leetSign] File updated successfully');
+    console.log('[CodeVault] File updated successfully');
   } catch (error) {
-    console.error('[leetSign] Error updating file:', error);
+    console.error('[CodeVault] Error updating file:', error);
     throw error;
   }
 }

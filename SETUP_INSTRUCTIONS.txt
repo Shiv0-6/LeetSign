@@ -1,8 +1,8 @@
 ================================================================================
-                          LEETSIGN - SETUP INSTRUCTIONS
+                          CodeVault - SETUP INSTRUCTIONS
 ================================================================================
 
-PROJECT: leetSign Browser Extension
+PROJECT: CodeVault Browser Extension
 STATUS: ✅ COMPLETE AND READY TO USE
 VERSION: 1.0.0
 CREATED: January 5, 2026
@@ -15,7 +15,7 @@ CREATED: January 5, 2026
    └─ Go to: chrome://extensions/
    └─ Enable: Developer mode (top-right toggle)
    └─ Click: Load unpacked
-   └─ Select: The LeetSign folder (/home/mrfailure/CODING/LeetSign)
+   └─ Select: The CodeVault folder (/home/mrfailure/CODING/CodeVault)
    └─ Pin: The extension icon to your toolbar
 
 2. GET GITHUB TOKEN
@@ -25,7 +25,7 @@ CREATED: January 5, 2026
    └─ Copy: The token immediately (you won't see it again!)
 
 3. CONFIGURE EXTENSION
-   └─ Click: leetSign icon in toolbar
+   └─ Click: CodeVault icon in toolbar
    └─ Paste: Your GitHub token
    └─ Enter: Repository name (e.g., "leetcode-solutions")
    └─ Click: Save Configuration
@@ -41,7 +41,7 @@ CREATED: January 5, 2026
                               PROJECT STRUCTURE
 ================================================================================
 
-LeetSign/
+CodeVault/
 ├── 📄 manifest.json ...................... Extension configuration (Manifest v3)
 ├── 📄 package.json ....................... Project metadata
 ├── 📄 .gitignore ......................... Git ignore patterns
@@ -401,7 +401,7 @@ First use: Immediate (automatic)
 No additional dependencies or installation required!
 
 ================================================================================
-                        THANK YOU FOR USING LEETSIGN!
+                        THANK YOU FOR USING CodeVault!
 ================================================================================
 
 This extension was created to help LeetCode enthusiasts automatically sync

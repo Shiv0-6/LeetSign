@@ -1,5 +1,5 @@
 {
-  "name": "leetsign",
+  "name": "CodeVault",
   "version": "1.0.0",
   "description": "Browser extension to automatically push LeetCode solutions to GitHub",
   "main": "manifest.json",
@@ -22,6 +22,6 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/leetSign.git"
+    "url": "https://github.com/yourusername/CodeVault.git"
   }
 }

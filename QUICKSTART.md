@@ -1,6 +1,6 @@
 # Quick Start Guide
 
-Get leetSign up and running in 5 minutes!
+Get CodeVault up and running in 5 minutes!
 
 ## TL;DR
 
@@ -17,7 +17,7 @@ Get leetSign up and running in 5 minutes!
 1. Open: chrome://extensions/
 2. Enable: Developer mode (top-right)
 3. Click: Load unpacked
-4. Select: LeetSign folder
+4. Select: CodeVault folder
 5. Pin: Click the icon to pin to toolbar
 ```
 
@@ -26,7 +26,7 @@ Get leetSign up and running in 5 minutes!
 ```
 1. Go: https://github.com/settings/tokens
 2. Click: Generate new token (classic)
-3. Name: "leetSign"
+3. Name: "CodeVault"
 4. Select: ✅ repo  ✅ user
 5. Copy: The token (you won't see it again!)
 ```
@@ -34,7 +34,7 @@ Get leetSign up and running in 5 minutes!
 ### 3. Configure Extension (1 min)
 
 ```
-1. Click: leetSign icon
+1. Click: CodeVault icon
 2. Paste: GitHub token
 3. Type: Repository name (e.g., "leetcode-solutions")
 4. Click: Save Configuration
@@ -92,4 +92,4 @@ Each file contains:
 
 **Questions?** Check [README.md](README.md) or open an issue!
 
-**Enjoying leetSign?** Star ⭐ the repo!
+**Enjoying CodeVault?** Star ⭐ the repo!
