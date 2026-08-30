@@ -1,46 +1,75 @@
 // Content Script - Detects when a solution is submitted on LeetCode
 console.log('[CodeVault] Content script loaded');
 
-// Observe for submission success
-let problemData = null;
-let submissionCount = 0;
+let isPushing = false;
+let lastPushTime = 0;
 let lastKnownCode = '';
+let lastSubmittedAt = 0;
 
 // Extract problem information from the page
 function getProblemData() {
   try {
-    // Get problem title and slug
-    const titleElement = document.querySelector('[data-testid="question-title"]');
-    const title = titleElement ? titleElement.textContent.trim() : null;
-    
-    // Try to get problem slug from URL
+    // 1. Try to get problem slug from URL
     const urlMatch = window.location.pathname.match(/\/problems\/([^\/]+)/);
     const slug = urlMatch ? urlMatch[1] : null;
 
-    // Get difficulty
-    const difficultyElement = document.querySelector('[class*="difficulty"]');
-    let difficulty = 'Medium';
-    if (difficultyElement) {
-      const text = difficultyElement.textContent;
-      if (text.includes('Easy')) difficulty = 'Easy';
-      else if (text.includes('Hard')) difficulty = 'Hard';
-      else if (text.includes('Medium')) difficulty = 'Medium';
-    }
+    // 2. Get problem title with multiple fallback selectors
+    let title = null;
+    const titleSelectors = [
+      '[data-cy="question-title"]',
+      '[data-testid="question-title"]',
+      'div[class*="text-title-large"]',
+      'div[class*="text-lg"][class*="font-medium"]',
+      'h4[data-cy="question-title"]',
+      '.question-title'
+    ];
 
-    // Try to get difficulty from HTML class or data attributes
-    const problemPanel = document.querySelector('[class*="problem-container"]') || 
-                         document.querySelector('[data-testid*="problem"]');
-    if (problemPanel) {
-      const classList = Array.from(problemPanel.classList);
-      const diffMatch = classList.find(c => c.includes('difficulty'));
-      if (diffMatch) {
-        if (diffMatch.includes('easy')) difficulty = 'Easy';
-        else if (diffMatch.includes('hard')) difficulty = 'Hard';
-        else if (diffMatch.includes('medium')) difficulty = 'Medium';
+    for (const selector of titleSelectors) {
+      const el = document.querySelector(selector);
+      if (el && el.textContent.trim()) {
+        title = el.textContent.trim();
+        break;
       }
     }
 
-    // Get problem description - try multiple selectors
+    if (!title && document.title) {
+      const cleanTitle = document.title.replace(/- LeetCode.*$/i, '').trim();
+      if (cleanTitle && !cleanTitle.toLowerCase().includes('problem')) {
+        title = cleanTitle;
+      }
+    }
+
+    if (!title && slug) {
+      title = slug
+        .split('-')
+        .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(' ');
+    }
+
+    // 3. Get difficulty
+    let difficulty = 'Medium';
+    const diffSelectors = [
+      '[class*="difficulty"]',
+      '[data-difficulty]',
+      'div[class*="text-olive"]',
+      'div[class*="text-yellow"]',
+      'div[class*="text-pink"]',
+      'span[class*="text-easy"]',
+      'span[class*="text-medium"]',
+      'span[class*="text-hard"]'
+    ];
+
+    for (const selector of diffSelectors) {
+      const el = document.querySelector(selector);
+      if (el && el.textContent) {
+        const text = el.textContent.trim();
+        if (/easy/i.test(text)) { difficulty = 'Easy'; break; }
+        if (/medium/i.test(text)) { difficulty = 'Medium'; break; }
+        if (/hard/i.test(text)) { difficulty = 'Hard'; break; }
+      }
+    }
+
+    // 4. Get problem description
     let description = '';
     const descSelectors = [
       '[data-track-load="description_content"]',
@@ -51,38 +80,37 @@ function getProblemData() {
       '[class*="question-content"]',
       '[data-cy="question-content"]'
     ];
-    
+
     for (const selector of descSelectors) {
       const elem = document.querySelector(selector);
-      if (elem && elem.innerText && elem.innerText.length > 50) {
+      if (elem && elem.innerText && elem.innerText.length > 30) {
         description = elem.innerText.trim();
         break;
       }
     }
 
-    // Get code editor content
+    // 5. Get code editor content
     let code = getEditorContent();
     if ((!code || code.length < 10) && lastKnownCode && lastKnownCode.length >= 10) {
       code = lastKnownCode;
     }
 
     const data = {
-      title,
-      slug,
+      title: title || slug || 'LeetCode Problem',
+      slug: slug || 'unknown-problem',
       difficulty,
-      description,
-      code,
+      description: description || 'No description available.',
+      code: code || '',
       url: window.location.href,
       timestamp: new Date().toISOString()
     };
 
-    // Log what we extracted for debugging
     console.log('[CodeVault] Extracted problem data:', {
-      title: title ? 'Found' : 'Missing',
-      slug: slug ? 'Found' : 'Missing',
-      difficulty,
-      descriptionLength: description ? description.length : 0,
-      codeLength: code ? code.length : 0
+      title: data.title,
+      slug: data.slug,
+      difficulty: data.difficulty,
+      descriptionLength: data.description.length,
+      codeLength: data.code.length
     });
 
     return data;
@@ -95,68 +123,38 @@ function getProblemData() {
 // Get the code from the editor
 function getEditorContent() {
   try {
-    // Method 1: Try to access Monaco editor via global object
-    if (window.monaco && window.monaco.editor) {
-      const editors = window.monaco.editor.getEditors();
-      if (editors && editors.length > 0) {
-        const code = editors[0].getValue();
-        if (code && code.length > 10) {
+    // Method 1: Check Monaco editor in DOM
+    const monacoEditors = document.querySelectorAll('.monaco-editor');
+    for (const editorElement of monacoEditors) {
+      const viewLines = editorElement.querySelectorAll('.view-line');
+      if (viewLines.length > 0) {
+        const code = Array.from(viewLines)
+          .map(line => {
+            const spans = line.querySelectorAll('span');
+            return Array.from(spans).map(span => span.textContent).join('');
+          })
+          .join('\n');
+        
+        if (code && code.trim().length > 5) {
           return code;
         }
       }
-      // Method 1b: Fallback to models if editors list is empty or not bound
-      const models = window.monaco.editor.getModels ? window.monaco.editor.getModels() : [];
-      if (models && models.length > 0) {
-        // Prefer the largest model (usually the active editor's model)
-        let best = models[0];
-        for (const m of models) {
-          if ((m.getValueLength ? m.getValueLength() : m.getValue().length) > (best.getValueLength ? best.getValueLength() : best.getValue().length)) {
-            best = m;
-          }
-        }
-        const codeFromModel = best.getValue();
-        if (codeFromModel && codeFromModel.length > 10) {
-          return codeFromModel;
-        }
+    }
+
+    // Method 2: Check for code block inside submission result panel if open
+    const codeBlocks = document.querySelectorAll('code, pre');
+    for (const block of codeBlocks) {
+      if (block.textContent && block.textContent.length > 20 && !block.closest('[data-track-load="description_content"]')) {
+        return block.textContent;
       }
     }
 
-    // Method 2: Try to find Monaco editor in DOM
-    const monacoEditors = document.querySelectorAll('.monaco-editor');
-    for (const editorElement of monacoEditors) {
-      // Check if it's visible
-      if (editorElement.offsetHeight > 100) {
-        // Try to get the model from the view lines
-        const viewLines = editorElement.querySelectorAll('.view-line');
-        if (viewLines.length > 0) {
-          let code = Array.from(viewLines)
-            .map(line => {
-              // Get the text content, preserving spaces
-              const spans = line.querySelectorAll('span');
-              return Array.from(spans).map(span => span.textContent).join('');
-            })
-            .join('\n');
-          
-          if (code && code.length > 10) {
-            return code;
-          }
-        }
-      }
-    }
-
-    // Method 3: Try textarea fallback (for older UI or mobile)
-    const textarea = document.querySelector('textarea[autocomplete="off"]');
-    if (textarea && textarea.value) {
+    // Method 3: Check textarea fallback
+    const textarea = document.querySelector('textarea[autocomplete="off"], textarea.inputarea');
+    if (textarea && textarea.value && textarea.value.length > 5) {
       return textarea.value;
     }
 
-    // Method 4: Look for code mirror elements
-    const codeMirror = document.querySelector('.CodeMirror');
-    if (codeMirror && codeMirror.CodeMirror) {
-      return codeMirror.CodeMirror.getValue();
-    }
-
-    console.warn('[CodeVault] Could not extract code from editor');
     return '';
   } catch (error) {
     console.error('[CodeVault] Error getting editor content:', error);
@@ -164,7 +162,7 @@ function getEditorContent() {
   }
 }
 
-// Periodically cache the latest code from the editor so we have a fallback
+// Periodically cache the latest code from the editor
 function startCodePolling() {
   try {
     const poll = () => {
@@ -175,39 +173,61 @@ function startCodePolling() {
         }
       } catch (_) {}
     };
-    // Initial attempt and then periodic
     poll();
-    setInterval(poll, 1500);
+    setInterval(poll, 2000);
   } catch (e) {
     console.warn('[CodeVault] Code polling setup failed');
   }
 }
 
-// Listen for success messages in the DOM
-function setupSubmissionListener() {
-  const observer = new MutationObserver((mutations) => {
-    for (const mutation of mutations) {
-      // Check for success notification
-      if (mutation.type === 'childList') {
-        const addedNodes = Array.from(mutation.addedNodes);
-        for (const node of addedNodes) {
-          if (node.nodeType === Node.ELEMENT_NODE) {
-            const text = node.textContent || '';
-            
-            // Check for accepted/passed messages
-            if (
-              text.includes('Accepted') || 
-              text.includes('accepted') ||
-              text.includes('passed') ||
-              text.includes('Passed')
-            ) {
-              console.log('[CodeVault] Solution accepted detected');
-              handleSolutionAccepted();
-              return;
-            }
-          }
+// Method A: Listen for clicks on the Submit button
+function setupSubmitButtonListener() {
+  document.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!target) return;
+
+    // Check if clicked element or its parent is the Submit button
+    const submitBtn = target.closest(
+      'button[data-e2e-locator="console-submit-button"], button[class*="submit"], button'
+    );
+
+    if (submitBtn) {
+      const text = (submitBtn.textContent || '').trim().toLowerCase();
+      if (text.includes('submit') || submitBtn.getAttribute('data-e2e-locator') === 'console-submit-button') {
+        console.log('[CodeVault] Submit button clicked');
+        lastSubmittedAt = Date.now();
+        const code = getEditorContent();
+        if (code && code.length >= 10) {
+          lastKnownCode = code;
         }
+        // Poll for submission result
+        pollForSubmissionResult();
       }
+    }
+  }, true);
+}
+
+// Poll for "Accepted" result after submission
+function pollForSubmissionResult() {
+  let attempts = 0;
+  const maxAttempts = 30; // 30 * 800ms = 24 seconds max polling
+  const interval = setInterval(() => {
+    attempts++;
+    if (isAcceptedStatePresent()) {
+      clearInterval(interval);
+      console.log('[CodeVault] Accepted detected via polling after submit');
+      triggerPush();
+    } else if (attempts >= maxAttempts) {
+      clearInterval(interval);
+    }
+  }, 800);
+}
+
+// Method B: MutationObserver to observe DOM changes
+function setupMutationListener() {
+  const observer = new MutationObserver(() => {
+    if (isAcceptedStatePresent()) {
+      triggerPush();
     }
   });
 
@@ -215,40 +235,83 @@ function setupSubmissionListener() {
   observer.observe(container, {
     childList: true,
     subtree: true,
-    attributes: true,
-    attributeFilter: ['class', 'style']
+    attributes: true
   });
-
-  console.log('[CodeVault] Submission listener setup');
 }
 
-// Handle when a solution is accepted
+// Helper to verify if "Accepted" submission is currently showing
+function isAcceptedStatePresent() {
+  // Check common LeetCode acceptance selectors
+  const acceptedElements = document.querySelectorAll(
+    '[data-e2e-locator="submission-result"], [class*="text-green"], [class*="text-olive"], [class*="text-success"], [data-status="Accepted"], span[class*="text-sd-easy"]'
+  );
+
+  for (const el of acceptedElements) {
+    const text = el.textContent ? el.textContent.trim() : '';
+    if (
+      text === 'Accepted' ||
+      text.startsWith('Accepted\n') ||
+      text.includes('Submission Result: Accepted')
+    ) {
+      if (!el.closest('[data-track-load="description_content"]') && !el.closest('.question-content')) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// Trigger push with debounce protection
+function triggerPush(manual = false) {
+  const now = Date.now();
+  // Prevent duplicate triggers within 8 seconds unless manually triggered
+  if (!manual && (isPushing || (now - lastPushTime < 8000))) {
+    return;
+  }
+
+  isPushing = true;
+  lastPushTime = now;
+
+  showNotification('CodeVault: Pushing solution to GitHub...', 'info');
+
+  setTimeout(async () => {
+    try {
+      await handleSolutionAccepted();
+    } finally {
+      isPushing = false;
+    }
+  }, manual ? 200 : 1200);
+}
+
+// Handle sending problem data to background service worker
 async function handleSolutionAccepted() {
   try {
-    // Wait a bit for the page to settle after submission
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    problemData = getProblemData();
-    
-    if (!problemData) {
+    const problemData = getProblemData();
+
+    if (!problemData || !problemData.slug) {
       console.error('[CodeVault] Failed to extract problem data');
-      showNotification('Failed to extract problem data', 'error');
-      return;
-    }
-    
-    if (!problemData.code || problemData.code.length < 10) {
-      console.error('[CodeVault] Insufficient code data. Code length:', problemData.code ? problemData.code.length : 0);
-      showNotification('Failed to extract your code. Please try again.', 'error');
+      showNotification('CodeVault: Failed to extract problem data', 'error');
       return;
     }
 
-    console.log('[CodeVault] Sending solution to background script:', {
-      ...problemData,
-      code: `${problemData.code.substring(0, 50)}... (${problemData.code.length} chars)`,
-      description: `${problemData.description.substring(0, 50)}... (${problemData.description.length} chars)`
+    if (!problemData.code || problemData.code.length < 5) {
+      console.error('[CodeVault] Insufficient code data');
+      showNotification('CodeVault: Could not capture code. Please make sure your editor is open and try again.', 'error');
+      return;
+    }
+
+    console.log('[CodeVault] Pushing problem to GitHub:', {
+      title: problemData.title,
+      slug: problemData.slug,
+      difficulty: problemData.difficulty,
+      codePreview: problemData.code.substring(0, 40)
     });
 
-    // Send message to background script
+    if (!chrome.runtime?.id) {
+      showNotification('Extension updated: Please refresh this page (F5) to re-connect.', 'info');
+      return;
+    }
+
     chrome.runtime.sendMessage(
       {
         action: 'pushToGitHub',
@@ -256,11 +319,17 @@ async function handleSolutionAccepted() {
       },
       (response) => {
         if (chrome.runtime.lastError) {
-          console.error('[CodeVault] Error:', chrome.runtime.lastError);
+          const errMsg = chrome.runtime.lastError.message || '';
+          console.error('[CodeVault] Runtime Error:', errMsg);
+          if (errMsg.includes('context invalidated')) {
+            showNotification('Extension updated: Please refresh this page (F5) to re-connect.', 'info');
+          } else {
+            showNotification('CodeVault Error: ' + errMsg, 'error');
+          }
         } else if (response) {
           console.log('[CodeVault] Response:', response);
           if (response.success) {
-            showNotification('Solution pushed to GitHub!');
+            showNotification(`✓ ${problemData.title} synced to GitHub!`, 'success');
           } else {
             showNotification('Failed to push solution: ' + (response.error || 'Unknown error'), 'error');
           }
@@ -269,69 +338,114 @@ async function handleSolutionAccepted() {
     );
   } catch (error) {
     console.error('[CodeVault] Error handling solution:', error);
+    const msg = error.message || '';
+    if (msg.includes('context invalidated')) {
+      showNotification('Extension updated: Please refresh this page (F5) to re-connect.', 'info');
+    } else {
+      showNotification('CodeVault Error: ' + msg, 'error');
+    }
   }
 }
 
-// Show notification
+// Inject Floating Quick-Sync Button on LeetCode page
+function injectSyncButton() {
+  if (document.getElementById('codevault-sync-btn')) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'codevault-sync-btn';
+  btn.innerHTML = '⚡ Sync to GitHub';
+  btn.title = 'CodeVault: Click to manually sync current solution to GitHub';
+  btn.style.cssText = `
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    padding: 10px 16px;
+    background: #2563eb;
+    color: #ffffff;
+    border: none;
+    border-radius: 20px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    z-index: 99999;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.2s ease;
+  `;
+
+  btn.onmouseover = () => {
+    btn.style.background = '#1d4ed8';
+    btn.style.transform = 'scale(1.05)';
+  };
+  btn.onmouseout = () => {
+    btn.style.background = '#2563eb';
+    btn.style.transform = 'scale(1)';
+  };
+
+  btn.onclick = (e) => {
+    e.preventDefault();
+    triggerPush(true);
+  };
+
+  (document.body || document.documentElement).appendChild(btn);
+}
+
+// Show notification toast
 function showNotification(message, type = 'success') {
+  const existing = document.getElementById('codevault-toast');
+  if (existing) existing.remove();
+
+  const bgColors = {
+    success: '#10b981',
+    error: '#ef4444',
+    info: '#3b82f6'
+  };
+
   const notification = document.createElement('div');
+  notification.id = 'codevault-toast';
   notification.style.cssText = `
     position: fixed;
-    top: 20px;
-    right: 20px;
-    padding: 15px 20px;
-    background: ${type === 'success' ? '#28a745' : '#dc3545'};
-    color: white;
-    border-radius: 6px;
-    font-weight: 500;
-    z-index: 10000;
-    animation: slideIn 0.3s ease;
+    top: 24px;
+    right: 24px;
+    padding: 14px 18px;
+    background: ${bgColors[type] || bgColors.success};
+    color: #ffffff;
+    border-radius: 8px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 14px;
-    max-width: 300px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    font-weight: 600;
+    z-index: 999999;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.3s ease, transform 0.3s ease;
   `;
   notification.textContent = message;
   document.body.appendChild(notification);
 
   setTimeout(() => {
-    notification.style.animation = 'slideOut 0.3s ease';
+    notification.style.opacity = '0';
+    notification.style.transform = 'translateY(-10px)';
     setTimeout(() => notification.remove(), 300);
-  }, 4000);
+  }, 4500);
 }
 
-// Alternative: Listen for API calls using intercepted fetch/XHR
-const originalFetch = window.fetch;
-window.fetch = function(...args) {
-  const promise = originalFetch.apply(this, args);
-  
-  // Check if it's a submission API call
-  const urlStr = args[0] ? args[0].toString() : '';
-  if (urlStr.includes('/submissions') || urlStr.includes('/submit')) {
-    promise.then(response => {
-      if (response.ok) {
-        response.clone().json().then(data => {
-          // Check if submission was accepted
-          if (data.status_code === 10 || data.state === 'SUCCESS' || data.message === 'Accepted') {
-            console.log('[CodeVault] Submission success detected via fetch');
-            handleSolutionAccepted();
-          }
-        }).catch(() => {});
-      }
-    }).catch(() => {});
-  }
-  
-  return promise;
-};
-
-// Setup listeners when page loads
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    setupSubmissionListener();
-    startCodePolling();
-  });
-} else {
-  setupSubmissionListener();
+// Initialize listeners
+function init() {
+  setupSubmitButtonListener();
+  setupMutationListener();
   startCodePolling();
+  setTimeout(injectSyncButton, 1500);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
 }
 
 console.log('[CodeVault] Content script initialized');

@@ -277,36 +277,82 @@ function getFileExtensionForLanguage(language) {
   return extensions[language] || 'txt';
 }
 
+function sanitizeRepoName(repo) {
+  if (!repo) return '';
+  let cleaned = repo.trim().replace(/\.git$/i, '');
+  if (cleaned.includes('/')) {
+    const parts = cleaned.split('/').filter(Boolean);
+    cleaned = parts[parts.length - 1];
+  }
+  return cleaned;
+}
+
+function getAuthHeaders(token) {
+  const cleanToken = (token || '').trim();
+  // Classic tokens start with ghp_, fine-grained start with github_pat_
+  const prefix = cleanToken.startsWith('ghp_') ? 'token' : 'Bearer';
+  return {
+    'Authorization': `${prefix} ${cleanToken}`,
+    'Accept': 'application/vnd.github.v3+json',
+    'Content-Type': 'application/json'
+  };
+}
+
+async function getEffectiveUsername(config) {
+  if (config.githubUsername && config.githubUsername.trim()) {
+    return config.githubUsername.trim();
+  }
+  try {
+    const res = await fetch('https://api.github.com/user', {
+      headers: getAuthHeaders(config.githubToken)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      config.githubUsername = data.login;
+      // Save for future calls
+      chrome.storage.local.set({ CodeVaultConfig: config });
+      return data.login;
+    }
+  } catch (e) {
+    console.error('[CodeVault] Error fetching user profile:', e);
+  }
+  return config.githubUsername || '';
+}
+
 async function ensureRepositoryExists(config) {
+  const owner = await getEffectiveUsername(config);
+  const repo = sanitizeRepoName(config.githubRepo);
+
+  if (!owner) {
+    throw new Error('Could not determine GitHub username. Please check your GitHub token.');
+  }
+
   try {
     // Check if repo exists
     const response = await fetch(
-      `https://api.github.com/repos/${config.githubUsername}/${config.githubRepo}`,
-      {
-        headers: {
-          'Authorization': `token ${config.githubToken}`,
-          'Accept': 'application/vnd.github.v3+json'
-        }
-      }
+      `https://api.github.com/repos/${owner}/${repo}`,
+      { headers: getAuthHeaders(config.githubToken) }
     );
 
     if (response.ok) {
-      console.log('[CodeVault] Repository exists');
+      const repoData = await response.json();
+      console.log('[CodeVault] Repository exists:', repoData.full_name);
+      
+      // If repo is empty (size 0 or has no commits), initialize it with root README.md
+      if (repoData.size === 0 || !repoData.default_branch) {
+        console.log('[CodeVault] Repository is empty. Creating initial root README...');
+        await initializeEmptyRepo(config, owner, repo);
+      }
       return;
     }
 
     if (response.status === 404) {
-      console.log('[CodeVault] Repository not found, creating...');
-      // Create repository
+      console.log('[CodeVault] Repository not found, creating automatically...');
       const createResponse = await fetch('https://api.github.com/user/repos', {
         method: 'POST',
-        headers: {
-          'Authorization': `token ${config.githubToken}`,
-          'Accept': 'application/vnd.github.v3+json',
-          'Content-Type': 'application/json'
-        },
+        headers: getAuthHeaders(config.githubToken),
         body: JSON.stringify({
-          name: config.githubRepo,
+          name: repo,
           description: 'LeetCode solutions pushed by CodeVault',
           private: false,
           auto_init: true
@@ -314,13 +360,16 @@ async function ensureRepositoryExists(config) {
       });
 
       if (!createResponse.ok) {
-        const error = await createResponse.json();
-        throw new Error(`Failed to create repository: ${error.message}`);
+        const error = await createResponse.json().catch(() => ({}));
+        throw new Error(`Failed to create repository "${repo}": ${error.message || createResponse.statusText}. Please verify your GitHub Token has 'repo' permissions.`);
       }
 
       console.log('[CodeVault] Repository created successfully');
+      // Wait for GitHub to initialize the default branch
+      await new Promise(resolve => setTimeout(resolve, 2000));
     } else {
-      throw new Error(`Failed to check repository: ${response.statusText}`);
+      const errData = await response.json().catch(() => ({}));
+      throw new Error(`GitHub check error (${response.status}): ${errData.message || response.statusText}`);
     }
   } catch (error) {
     console.error('[CodeVault] Error ensuring repository:', error);
@@ -328,16 +377,36 @@ async function ensureRepositoryExists(config) {
   }
 }
 
+async function initializeEmptyRepo(config, owner, repo) {
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${owner}/${repo}/contents/README.md`,
+      {
+        method: 'PUT',
+        headers: getAuthHeaders(config.githubToken),
+        body: JSON.stringify({
+          message: 'Initial commit by CodeVault',
+          content: utf8ToBase64('# LeetCode Solutions\n\nAutomated LeetCode sync via [CodeVault](https://github.com).\n')
+        })
+      }
+    );
+    if (res.ok) {
+      // Wait a moment for git ref to propagate
+      await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+  } catch (e) {
+    console.warn('[CodeVault] Init empty repo attempt:', e);
+  }
+}
+
 async function getFileData(config, filePath) {
+  const owner = await getEffectiveUsername(config);
+  const repo = sanitizeRepoName(config.githubRepo);
+
   try {
     const response = await fetch(
-      `https://api.github.com/repos/${config.githubUsername}/${config.githubRepo}/contents/${filePath}`,
-      {
-        headers: {
-          'Authorization': `token ${config.githubToken}`,
-          'Accept': 'application/vnd.github.v3+json'
-        }
-      }
+      `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`,
+      { headers: getAuthHeaders(config.githubToken) }
     );
 
     if (response.ok) {
@@ -345,134 +414,90 @@ async function getFileData(config, filePath) {
       return { sha: data.sha, content: data.content };
     }
 
-    if (response.status === 404) {
-      return { sha: null };
-    }
-
-    throw new Error(`Failed to get file data: ${response.statusText}`);
+    return { sha: null };
   } catch (error) {
     console.error('[CodeVault] Error getting file data:', error);
-    // Return empty object if file doesn't exist
     return { sha: null };
   }
 }
 
-async function createFile(config, filePath, content) {
+function utf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  const len = bytes.byteLength;
+  for (let i = 0; i < len; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+async function createFile(config, filePath, content, retryCount = 0) {
+  const owner = await getEffectiveUsername(config);
+  const repo = sanitizeRepoName(config.githubRepo);
+
   try {
     const response = await fetch(
-      `https://api.github.com/repos/${config.githubUsername}/${config.githubRepo}/contents/${filePath}`,
+      `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`,
       {
         method: 'PUT',
-        headers: {
-          'Authorization': `token ${config.githubToken}`,
-          'Accept': 'application/vnd.github.v3+json',
-          'Content-Type': 'application/json'
-        },
+        headers: getAuthHeaders(config.githubToken),
         body: JSON.stringify({
           message: `Add ${filePath}`,
-          content: btoa(content), // Base64 encode
-          branch: 'main'
+          content: utf8ToBase64(content)
         })
       }
     );
 
     if (!response.ok) {
-      const error = await response.json();
-      // Try with master branch if main doesn't exist
-      if (error.message && error.message.includes('main')) {
-        return createFileWithBranch(config, filePath, content, 'master');
+      const error = await response.json().catch(() => ({}));
+      
+      // If 404, the repo might be brand new and uninitialized (no default branch). Try initializing and retrying once.
+      if (response.status === 404 && retryCount === 0) {
+        console.log('[CodeVault] Received 404 on createFile. Attempting to initialize empty repo and retry...');
+        await initializeEmptyRepo(config, owner, repo);
+        return createFile(config, filePath, content, 1);
       }
-      throw new Error(`Failed to create file: ${error.message}`);
+
+      if (response.status === 404) {
+        throw new Error(`Repository "${owner}/${repo}" was not found or your GitHub Token lacks "Contents: Read and write" permission (HTTP 404).`);
+      }
+
+      throw new Error(`Failed to create file (${response.status}): ${error.message || response.statusText}`);
     }
 
-    console.log('[CodeVault] File created successfully');
+    console.log('[CodeVault] File created successfully:', filePath);
   } catch (error) {
     console.error('[CodeVault] Error creating file:', error);
     throw error;
   }
 }
 
-async function createFileWithBranch(config, filePath, content, branch) {
-  const response = await fetch(
-    `https://api.github.com/repos/${config.githubUsername}/${config.githubRepo}/contents/${filePath}`,
-    {
-      method: 'PUT',
-      headers: {
-        'Authorization': `token ${config.githubToken}`,
-        'Accept': 'application/vnd.github.v3+json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        message: `Add ${filePath}`,
-        content: btoa(content),
-        branch: branch
-      })
-    }
-  );
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(`Failed to create file: ${error.message}`);
-  }
-}
-
 async function updateFile(config, filePath, content, sha) {
+  const owner = await getEffectiveUsername(config);
+  const repo = sanitizeRepoName(config.githubRepo);
+
   try {
     const response = await fetch(
-      `https://api.github.com/repos/${config.githubUsername}/${config.githubRepo}/contents/${filePath}`,
+      `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`,
       {
         method: 'PUT',
-        headers: {
-          'Authorization': `token ${config.githubToken}`,
-          'Accept': 'application/vnd.github.v3+json',
-          'Content-Type': 'application/json'
-        },
+        headers: getAuthHeaders(config.githubToken),
         body: JSON.stringify({
           message: `Update ${filePath}`,
-          content: btoa(content), // Base64 encode
-          sha: sha,
-          branch: 'main'
+          content: utf8ToBase64(content),
+          sha: sha
         })
       }
     );
 
     if (!response.ok) {
-      const error = await response.json();
-      // Try with master branch
-      if (error.message && error.message.includes('main')) {
-        return updateFileWithBranch(config, filePath, content, sha, 'master');
-      }
-      throw new Error(`Failed to update file: ${error.message}`);
+      const error = await response.json().catch(() => ({}));
+      throw new Error(`Failed to update file: ${error.message || response.statusText}`);
     }
 
-    console.log('[CodeVault] File updated successfully');
+    console.log('[CodeVault] File updated successfully:', filePath);
   } catch (error) {
     console.error('[CodeVault] Error updating file:', error);
     throw error;
-  }
-}
-
-async function updateFileWithBranch(config, filePath, content, sha, branch) {
-  const response = await fetch(
-    `https://api.github.com/repos/${config.githubUsername}/${config.githubRepo}/contents/${filePath}`,
-    {
-      method: 'PUT',
-      headers: {
-        'Authorization': `token ${config.githubToken}`,
-        'Accept': 'application/vnd.github.v3+json',
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        message: `Update ${filePath}`,
-        content: btoa(content),
-        sha: sha,
-        branch: branch
-      })
-    }
-  );
-
-  if (!response.ok) {
-    const error = await response.json();
-    throw new Error(`Failed to update file: ${error.message}`);
   }
 }

@@ -1,17 +1,17 @@
 {
   "manifest_version": 3,
   "name": "CodeVault",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Automatically push LeetCode problems and solutions to GitHub",
   "permissions": [
     "storage",
     "scripting",
     "tabs",
-    "activeTab",
-    "webRequest"
+    "activeTab"
   ],
   "host_permissions": [
     "https://leetcode.com/*",
+    "https://leetcode.cn/*",
     "https://github.com/*",
     "https://api.github.com/*"
   ],
@@ -20,7 +20,10 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://leetcode.com/problems/*"],
+      "matches": [
+        "https://leetcode.com/problems/*",
+        "https://leetcode.cn/problems/*"
+      ],
       "js": ["src/scripts/content.js"],
       "run_at": "document_end"
     }
