@@ -154,10 +154,10 @@ async function getStoredConfig() {
 }
 
 function prepareCommitData(problemData, config) {
-  const { title, slug, difficulty, code, description } = problemData;
+  const { title, slug, difficulty, code, description, language: detectedLang } = problemData;
   
-  // Detect language from code to determine file extension
-  const language = detectLanguageFromCode(code);
+  // Use page-detected language or fallback to heuristic detection
+  const language = detectedLang || detectLanguageFromCode(code);
   const fileExtension = getFileExtensionForLanguage(language);
   
   // Create folder name from problem slug
@@ -185,12 +185,13 @@ function prepareCommitData(problemData, config) {
   // README.md path
   const readmePath = `${folderPath}/README.md`;
   
-  // Code file path (e.g., solution.js, solution.py, solution.cpp)
+  // Code file path (e.g., solution.cpp, solution.py, solution.java)
   const codePath = `${folderPath}/solution.${fileExtension}`;
   
   // Prepare README content with problem statement
   let readmeContent = `# ${title}\n\n`;
   readmeContent += `**Difficulty:** ${difficulty}\n\n`;
+  readmeContent += `**Language:** ${language}\n\n`;
   readmeContent += `**LeetCode Link:** [${slug}](https://leetcode.com/problems/${slug}/)\n\n`;
   readmeContent += `---\n\n`;
   readmeContent += `## Problem Description\n\n`;
@@ -198,19 +199,12 @@ function prepareCommitData(problemData, config) {
   readmeContent += `---\n\n`;
   readmeContent += `## Solution\n\n`;
   readmeContent += `See [solution.${fileExtension}](./solution.${fileExtension}) for the implementation.\n\n`;
-  readmeContent += `**Language:** ${language}\n\n`;
+  readmeContent += `\`\`\`${fileExtension}\n${code}\n\`\`\`\n\n`;
   readmeContent += `---\n\n`;
-  readmeContent += `*Last updated: ${new Date().toISOString()}*\n`;
+  readmeContent += `*Synced automatically by [CodeVault](https://github.com)*\n`;
   
   // Prepare code file content
-  let codeContent = `/**\n`;
-  codeContent += ` * Problem: ${title}\n`;
-  codeContent += ` * Difficulty: ${difficulty}\n`;
-  codeContent += ` * LeetCode: https://leetcode.com/problems/${slug}/\n`;
-  codeContent += ` * \n`;
-  codeContent += ` * Solution\n`;
-  codeContent += ` */\n\n`;
-  codeContent += `${code}\n`;
+  let codeContent = `${code}\n`;
 
   return {
     folderPath,
@@ -224,57 +218,123 @@ function prepareCommitData(problemData, config) {
 
 // Helper function to detect language from code
 function detectLanguageFromCode(code) {
-  if (!code) return 'txt';
+  if (!code) return 'C++';
   
-  // Check for language-specific patterns
-  if (code.includes('def ') || code.includes('import ') || code.includes('class ') && code.includes(':')) {
-    return 'Python';
-  }
-  if (code.includes('function ') || code.includes('const ') || code.includes('let ') || code.includes('var ')) {
-    return 'JavaScript';
-  }
-  if (code.includes('public class ') || code.includes('public static void main')) {
-    return 'Java';
-  }
-  if (code.includes('#include') || code.includes('using namespace std')) {
+  // C++ patterns
+  if (
+    code.includes('vector<') || 
+    code.includes('unordered_map') || 
+    code.includes('unordered_set') || 
+    code.includes('std::') || 
+    code.includes('#include') || 
+    code.includes('cout') || 
+    code.includes('public:') ||
+    code.includes('ListNode*') ||
+    code.includes('TreeNode*')
+  ) {
     return 'C++';
   }
-  if (code.includes('using System') || code.includes('namespace ')) {
-    return 'C#';
+
+  // Java patterns
+  if (
+    code.includes('public class') || 
+    code.includes('System.out') || 
+    code.includes('public int') || 
+    code.includes('public void') ||
+    code.includes('public boolean') ||
+    code.includes('public String')
+  ) {
+    return 'Java';
   }
-  if (code.includes('package main') || code.includes('func ')) {
-    return 'Go';
+
+  // Python patterns
+  if (
+    code.includes('def ') || 
+    code.includes('self.') || 
+    code.includes('self,') || 
+    code.includes('elif ') || 
+    (code.includes('class ') && code.includes(':') && !code.includes('{'))
+  ) {
+    return 'Python';
   }
-  if (code.includes('fn ') && code.includes('->')) {
-    return 'Rust';
-  }
-  if (code.includes('interface ') || code.includes(': string') || code.includes(': number')) {
+
+  // TypeScript
+  if (
+    code.includes('interface ') || 
+    code.includes(': number') || 
+    code.includes(': string') || 
+    code.includes(': boolean')
+  ) {
     return 'TypeScript';
   }
-  
-  return 'txt';
+
+  // JavaScript
+  if (
+    code.includes('function ') || 
+    code.includes('const ') || 
+    code.includes('let ') || 
+    code.includes('var ') || 
+    code.includes('console.log')
+  ) {
+    return 'JavaScript';
+  }
+
+  // C#
+  if (code.includes('using System') || code.includes('Console.WriteLine') || code.includes('IList<')) {
+    return 'C#';
+  }
+
+  // Go
+  if (code.includes('func ') || code.includes('package ') || code.includes('[]int')) {
+    return 'Go';
+  }
+
+  // Rust
+  if (code.includes('impl Solution') || code.includes('pub fn ') || code.includes('fn ') && code.includes('->')) {
+    return 'Rust';
+  }
+
+  // C
+  if (code.includes('int*') || code.includes('malloc(') || code.includes('sizeof(') || code.includes('#include <stdio.h>')) {
+    return 'C';
+  }
+
+  return 'C++'; // default to C++ if ambiguous
 }
 
 // Helper function to get file extension for language
 function getFileExtensionForLanguage(language) {
-  const extensions = {
-    'Python': 'py',
-    'JavaScript': 'js',
-    'Java': 'java',
-    'C++': 'cpp',
-    'C#': 'cs',
-    'Go': 'go',
-    'Rust': 'rs',
-    'TypeScript': 'ts',
-    'C': 'c',
-    'Ruby': 'rb',
-    'Swift': 'swift',
-    'Kotlin': 'kt',
-    'PHP': 'php',
-    'Scala': 'scala'
+  if (!language) return 'cpp';
+  const langKey = language.trim().toLowerCase();
+  const map = {
+    'c++': 'cpp',
+    'cpp': 'cpp',
+    'c': 'c',
+    'c#': 'cs',
+    'csharp': 'cs',
+    'cs': 'cs',
+    'python': 'py',
+    'python3': 'py',
+    'py': 'py',
+    'java': 'java',
+    'javascript': 'js',
+    'js': 'js',
+    'typescript': 'ts',
+    'ts': 'ts',
+    'go': 'go',
+    'golang': 'go',
+    'rust': 'rs',
+    'rs': 'rs',
+    'kotlin': 'kt',
+    'kt': 'kt',
+    'swift': 'swift',
+    'ruby': 'rb',
+    'rb': 'rb',
+    'php': 'php',
+    'dart': 'dart',
+    'scala': 'scala'
   };
-  
-  return extensions[language] || 'txt';
+  return map[langKey] || 'cpp';
 }
 
 function sanitizeRepoName(repo) {

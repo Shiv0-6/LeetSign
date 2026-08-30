@@ -5,6 +5,7 @@ let isPushing = false;
 let lastPushTime = 0;
 let lastKnownCode = '';
 let lastSubmittedAt = 0;
+let hasPushedForCurrentSubmission = false;
 
 // Extract problem information from the page
 function getProblemData() {
@@ -95,10 +96,14 @@ function getProblemData() {
       code = lastKnownCode;
     }
 
+    // 6. Detect selected programming language
+    const language = getSelectedLanguage();
+
     const data = {
       title: title || slug || 'LeetCode Problem',
       slug: slug || 'unknown-problem',
       difficulty,
+      language,
       description: description || 'No description available.',
       code: code || '',
       url: window.location.href,
@@ -109,7 +114,7 @@ function getProblemData() {
       title: data.title,
       slug: data.slug,
       difficulty: data.difficulty,
-      descriptionLength: data.description.length,
+      language: data.language,
       codeLength: data.code.length
     });
 
@@ -118,6 +123,58 @@ function getProblemData() {
     console.error('[CodeVault] Error extracting problem data:', error);
     return null;
   }
+}
+
+// Detect language from LeetCode UI
+function getSelectedLanguage() {
+  try {
+    const validLangs = [
+      'C++', 'Java', 'Python', 'Python3', 'C', 'C#', 'JavaScript', 'TypeScript',
+      'Go', 'Rust', 'Kotlin', 'Swift', 'Ruby', 'PHP', 'Dart', 'Scala', 'Elixir', 'Erlang', 'Racket'
+    ];
+
+    // Check language button selectors
+    const langBtnSelectors = [
+      'button[id*="headlessui-listbox-button"]',
+      'button[data-cy="lang-select"]',
+      'div[class*="editor"] button[class*="rounded"]',
+      'button[class*="text-xs"][class*="rounded"]',
+      '.ant-select-selection-selected-value'
+    ];
+
+    for (const selector of langBtnSelectors) {
+      const el = document.querySelector(selector);
+      if (el && el.textContent) {
+        const text = el.textContent.trim();
+        for (const lang of validLangs) {
+          if (text.toLowerCase() === lang.toLowerCase() || text === lang) {
+            return lang;
+          }
+        }
+      }
+    }
+
+    // Check buttons in the editor header
+    const allButtons = document.querySelectorAll('button');
+    for (const btn of allButtons) {
+      const text = (btn.textContent || '').trim();
+      for (const lang of validLangs) {
+        if (text === lang) {
+          return lang;
+        }
+      }
+    }
+
+    // Check Monaco editor data attributes
+    const monaco = document.querySelector('.monaco-editor');
+    if (monaco) {
+      const modeId = monaco.getAttribute('data-mode-id') || monaco.getAttribute('data-lang');
+      if (modeId) return modeId;
+    }
+  } catch (e) {
+    console.warn('[CodeVault] Language detection warning:', e);
+  }
+  return null;
 }
 
 // Get the code from the editor
@@ -186,7 +243,6 @@ function setupSubmitButtonListener() {
     const target = event.target;
     if (!target) return;
 
-    // Check if clicked element or its parent is the Submit button
     const submitBtn = target.closest(
       'button[data-e2e-locator="console-submit-button"], button[class*="submit"], button'
     );
@@ -194,13 +250,13 @@ function setupSubmitButtonListener() {
     if (submitBtn) {
       const text = (submitBtn.textContent || '').trim().toLowerCase();
       if (text.includes('submit') || submitBtn.getAttribute('data-e2e-locator') === 'console-submit-button') {
-        console.log('[CodeVault] Submit button clicked');
+        console.log('[CodeVault] Submit button clicked - resetting submission state');
         lastSubmittedAt = Date.now();
+        hasPushedForCurrentSubmission = false; // Reset so new submission can push
         const code = getEditorContent();
         if (code && code.length >= 10) {
           lastKnownCode = code;
         }
-        // Poll for submission result
         pollForSubmissionResult();
       }
     }
@@ -210,13 +266,18 @@ function setupSubmitButtonListener() {
 // Poll for "Accepted" result after submission
 function pollForSubmissionResult() {
   let attempts = 0;
-  const maxAttempts = 30; // 30 * 800ms = 24 seconds max polling
+  const maxAttempts = 30; // 30 * 800ms = 24s
   const interval = setInterval(() => {
     attempts++;
+    if (hasPushedForCurrentSubmission) {
+      clearInterval(interval);
+      return;
+    }
+
     if (isAcceptedStatePresent()) {
       clearInterval(interval);
       console.log('[CodeVault] Accepted detected via polling after submit');
-      triggerPush();
+      triggerPush(false);
     } else if (attempts >= maxAttempts) {
       clearInterval(interval);
     }
@@ -226,8 +287,11 @@ function pollForSubmissionResult() {
 // Method B: MutationObserver to observe DOM changes
 function setupMutationListener() {
   const observer = new MutationObserver(() => {
-    if (isAcceptedStatePresent()) {
-      triggerPush();
+    // Only auto-trigger if we have not pushed for this submission yet AND a recent submit was made
+    if (!hasPushedForCurrentSubmission && (Date.now() - lastSubmittedAt < 45000)) {
+      if (isAcceptedStatePresent()) {
+        triggerPush(false);
+      }
     }
   });
 
@@ -241,7 +305,6 @@ function setupMutationListener() {
 
 // Helper to verify if "Accepted" submission is currently showing
 function isAcceptedStatePresent() {
-  // Check common LeetCode acceptance selectors
   const acceptedElements = document.querySelectorAll(
     '[data-e2e-locator="submission-result"], [class*="text-green"], [class*="text-olive"], [class*="text-success"], [data-status="Accepted"], span[class*="text-sd-easy"]'
   );
@@ -264,13 +327,18 @@ function isAcceptedStatePresent() {
 // Trigger push with debounce protection
 function triggerPush(manual = false) {
   const now = Date.now();
-  // Prevent duplicate triggers within 8 seconds unless manually triggered
-  if (!manual && (isPushing || (now - lastPushTime < 8000))) {
+  
+  if (hasPushedForCurrentSubmission && !manual) {
+    return;
+  }
+
+  if (isPushing || (!manual && (now - lastPushTime < 10000))) {
     return;
   }
 
   isPushing = true;
   lastPushTime = now;
+  hasPushedForCurrentSubmission = true; // Mark as pushed immediately to stop loops
 
   showNotification('CodeVault: Pushing solution to GitHub...', 'info');
 
@@ -280,7 +348,7 @@ function triggerPush(manual = false) {
     } finally {
       isPushing = false;
     }
-  }, manual ? 200 : 1200);
+  }, manual ? 100 : 800);
 }
 
 // Handle sending problem data to background service worker
@@ -296,7 +364,7 @@ async function handleSolutionAccepted() {
 
     if (!problemData.code || problemData.code.length < 5) {
       console.error('[CodeVault] Insufficient code data');
-      showNotification('CodeVault: Could not capture code. Please make sure your editor is open and try again.', 'error');
+      showNotification('CodeVault: Could not capture code. Please keep editor in view and try again.', 'error');
       return;
     }
 
@@ -304,6 +372,7 @@ async function handleSolutionAccepted() {
       title: problemData.title,
       slug: problemData.slug,
       difficulty: problemData.difficulty,
+      language: problemData.language,
       codePreview: problemData.code.substring(0, 40)
     });
 
@@ -354,7 +423,7 @@ function injectSyncButton() {
   const btn = document.createElement('button');
   btn.id = 'codevault-sync-btn';
   btn.innerHTML = '⚡ Sync to GitHub';
-  btn.title = 'CodeVault: Click to manually sync current solution to GitHub';
+  btn.title = 'CodeVault: Click to sync current solution to GitHub';
   btn.style.cssText = `
     position: fixed;
     bottom: 24px;
