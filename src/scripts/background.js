@@ -142,11 +142,12 @@ function recordSolveStats(problemData) {
 
 async function getStoredConfig() {
   return new Promise((resolve, reject) => {
-    chrome.storage.local.get(['CodeVaultConfig'], (result) => {
-      if (result.CodeVaultConfig) {
-        resolve(result.CodeVaultConfig);
+    chrome.storage.local.get(['CodeVaultConfig', 'leetSignConfig'], (result) => {
+      const config = result.CodeVaultConfig || result.leetSignConfig;
+      if (config) {
+        resolve(config);
       } else {
-        reject(new Error('No configuration found'));
+        reject(new Error('No configuration found. Please open the CodeVault extension popup and configure your GitHub Token and Repository.'));
       }
     });
   });

@@ -46,7 +46,7 @@ async function saveConfiguration() {
       lastSaved: new Date().toISOString()
     };
 
-    chrome.storage.local.set({ leetSignConfig: config }, () => {
+    chrome.storage.local.set({ CodeVaultConfig: config }, () => {
       document.getElementById('githubUsername').value = username;
       showMessage('Configuration saved successfully!', 'success');
     });
@@ -106,9 +106,9 @@ async function getGitHubUsername(token) {
 }
 
 function loadConfiguration() {
-  chrome.storage.local.get(['leetSignConfig'], (result) => {
-    if (result.leetSignConfig) {
-      const config = result.leetSignConfig;
+  chrome.storage.local.get(['CodeVaultConfig', 'leetSignConfig'], (result) => {
+    const config = result.CodeVaultConfig || result.leetSignConfig;
+    if (config) {
       document.getElementById('githubToken').value = config.githubToken || '';
       document.getElementById('githubRepo').value = config.githubRepo || '';
       document.getElementById('githubUsername').value = config.githubUsername || '';
@@ -121,7 +121,7 @@ function loadConfiguration() {
 
 function clearConfiguration() {
   if (confirm('Are you sure you want to clear all configuration? This cannot be undone.')) {
-    chrome.storage.local.remove(['leetSignConfig'], () => {
+    chrome.storage.local.remove(['CodeVaultConfig', 'leetSignConfig'], () => {
       document.getElementById('githubToken').value = '';
       document.getElementById('githubRepo').value = '';
       document.getElementById('githubUsername').value = '';
